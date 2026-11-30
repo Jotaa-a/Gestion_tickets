@@ -1,0 +1,18 @@
+package com.ES.tickets.repository;
+
+import com.ES.tickets.entity.AreaMiembro;
+import com.ES.tickets.entity.enums.RolArea;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface AreaMiembroRepository extends JpaRepository<AreaMiembro, Long> {
+    boolean existsByArea_IdAndUsuario_IdAndActivoTrue(Long areaId, Long usuarioId);
+    Optional<AreaMiembro> findByArea_IdAndUsuario_IdAndActivoTrue(Long area, Long usuario );
+    List<AreaMiembro> findByArea_IdAndActivoTrue(Long area);
+    List<AreaMiembro> findByArea_IdAndRolAreaAndActivoTrue(Long areaId, RolArea rolArea);
+
+}
