@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-public record CrearTikcetRequest(
+public record CrearTicketRequest(
         @NotNull(message = "El área es obligatoria")
         Long areaId,
 

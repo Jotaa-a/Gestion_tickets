@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-public record AsignarTikcetRequest (
+public record AsignarTicketRequest(
         @NotNull(message = "El miembro a asignar es obligatorio")
         Long asigandoId,
 

@@ -1,0 +1,17 @@
+package com.ES.tickets.service;
+
+import com.ES.tickets.dto.request.AsignarTicketRequest;
+import com.ES.tickets.dto.request.CambiarEstadoTicketRequest;
+import com.ES.tickets.dto.request.CrearTicketRequest;
+import com.ES.tickets.dto.response.TicketResponse;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+public interface TicketService {
+    List<TicketResponse> listar();
+    TicketResponse obtener(Long id);
+    TicketResponse crear(Long creadorId, CrearTicketRequest req, MultipartFile archivo);
+    TicketResponse asignar(Long ticketId, Long actorId, AsignarTicketRequest req);
+    TicketResponse actualizar(CambiarEstadoTicketRequest req);
+}
