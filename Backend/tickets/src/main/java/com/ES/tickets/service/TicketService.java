@@ -13,5 +13,5 @@ public interface TicketService {
     TicketResponse obtener(Long id);
     TicketResponse crear(Long creadorId, CrearTicketRequest req, MultipartFile archivo);
     TicketResponse asignar(Long ticketId, Long actorId, AsignarTicketRequest req);
-    TicketResponse actualizar(CambiarEstadoTicketRequest req);
+    TicketResponse actualizar(Long ticketId, Long actorId, CambiarEstadoTicketRequest req);
 }

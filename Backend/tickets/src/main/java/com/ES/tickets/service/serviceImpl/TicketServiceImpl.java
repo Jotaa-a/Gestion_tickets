@@ -29,6 +29,7 @@ public class TicketServiceImpl implements TicketService {
     private final AreaMiembroRepository areaMiembroRepo;
     private final RegistroAuditoriaRepository registroRepo;
     private final NotificacionRepository notificacionRepo;
+    private final TicketComentarioRepository comentarioRepo;
 
     @Override
     public List<TicketResponse> listar() {
@@ -102,7 +103,7 @@ public class TicketServiceImpl implements TicketService {
         datosAuditoria.put("prioridad", guardado.getPrioridad().name());
         datosAuditoria.put("estado", guardado.getEstado().name());
         if (solicitante != null) {
-            datosAuditoria.put("solucitanteId", solicitante.getId());
+            datosAuditoria.put("solicitanteId", solicitante.getId());
         }
         registrarAuditoria(creador, "CREAR_TICKET", "TICKET", String.valueOf(guardado.getId()), datosAuditoria);
 
@@ -116,7 +117,7 @@ public class TicketServiceImpl implements TicketService {
                 .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado o inválido"));
 
         if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO) {
-            throw new IllegalStateException("No se puede asignar un tikcet cerrado o cancelado");
+            throw new IllegalStateException("No se puede asignar un ticket cerrado o cancelado");
         }
 
         AreaMiembro encargado = areaMiembroRepo
@@ -162,8 +163,41 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
-    public TicketResponse actualizar(CambiarEstadoTicketRequest req) {
-        throw new UnsupportedOperationException("Completa ticketId y actorId para actualizar el estado de un tiocket");
+    @Transactional
+    public TicketResponse actualizar(Long ticketId, Long actorId, CambiarEstadoTicketRequest req) {
+        Ticket ticket = ticketRepo.findById(ticketId)
+                .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado: " + ticketId));
+        Usuario actor = usuarioRepo.findById(actorId)
+                .filter(Usuario::isActivo)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no válido o inactivo: " + actorId));
+
+        ticket.setEstado(req.estado());
+        if (req.estado() == EstadoTicket.RESUELTO){
+            ticket.setResueltoEn(LocalDateTime.now());
+        }
+
+        Ticket actualizado = ticketRepo.save(ticket);
+
+        if (req.comentario() != null && !req.comentario().isBlank()) {
+            TicketComentario comentario = new TicketComentario();
+            comentario.setTicket(actualizado);
+            comentario.setAutor(actor);
+            comentario.setComentario(req.comentario().trim());
+            comentario.setCreatedAt(LocalDateTime.now());
+            comentarioRepo.save(comentario);
+        }
+
+        Map<String, Object> datosAuditoria = new LinkedHashMap<>();
+        datosAuditoria.put("codigo", actualizado.getCodigo());
+        datosAuditoria.put("areaId", actualizado.getArea().getId());
+        datosAuditoria.put("prioridad", actualizado.getPrioridad().name());
+        datosAuditoria.put("estado", actualizado.getEstado().name());
+        if (actualizado.getSolicitante() != null) {
+            datosAuditoria.put("solicitanteId", actualizado.getSolicitante().getId());
+        }
+        registrarAuditoria(actor, "CAMBIAR_ESTADO_TICKET", "TICKET", String.valueOf(actualizado.getId()), datosAuditoria);
+
+        return TicketMapper.crearTicketMapper(actualizado);
     }
 
     private void registrarAuditoria(Usuario usuario, String accion, String entidad, String entidadId, Map<String, Object> datos){
