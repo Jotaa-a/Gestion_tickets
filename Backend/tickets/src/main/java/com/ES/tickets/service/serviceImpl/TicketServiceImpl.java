@@ -14,16 +14,21 @@ import com.ES.tickets.mapper.TicketMapper;
 import com.ES.tickets.repository.*;
 import com.ES.tickets.service.TicketService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class TicketServiceImpl implements TicketService {
+
+    @Value("${app.storage.tickets-dir:./uploads/tickets}")
+    private String ticketDir;
 
     private final TicketRepository ticketRepo;
     private final UsuarioRepository usuarioRepo;
@@ -32,6 +37,7 @@ public class TicketServiceImpl implements TicketService {
     private final RegistroAuditoriaRepository registroRepo;
     private final NotificacionRepository notificacionRepo;
     private final TicketComentarioRepository comentarioRepo;
+    private final TicketAdjuntoRepository adjuntoRepo;
 
     @Override
     public List<TicketResponse> listar() {
@@ -79,7 +85,7 @@ public class TicketServiceImpl implements TicketService {
         Ticket guardado = ticketRepo.save(ticket);
 
         if (archivo != null && !archivo.isEmpty()){
-
+            guardarAdjunto(guardado, creador, archivo);
         }
 
         List<AreaMiembro> encargados = areaMiembroRepo
@@ -107,6 +113,10 @@ public class TicketServiceImpl implements TicketService {
         if (solicitante != null) {
             datosAuditoria.put("solicitanteId", solicitante.getId());
         }
+        if (archivo != null && !archivo.isEmpty()){
+            datosAuditoria.put("tieneAdjunto", true);
+            datosAuditoria.put("archivoNombre", archivo.getOriginalFilename());
+        }
         registrarAuditoria(creador, "CREAR_TICKET", "TICKET", String.valueOf(guardado.getId()), datosAuditoria);
 
         return TicketMapper.crearTicketMapper(guardado);
@@ -119,7 +129,7 @@ public class TicketServiceImpl implements TicketService {
                 .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado o inválido"));
 
         if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO) {
-            throw new RecursoNoEncontradoException("No se puede asignar un ticket cerrado o cancelado");
+            throw new SolicitudInvalidaException("No se puede asignar un ticket cerrado o cancelado");
         }
 
         AreaMiembro encargado = areaMiembroRepo
@@ -173,7 +183,16 @@ public class TicketServiceImpl implements TicketService {
                 .filter(Usuario::isActivo)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no válido o inactivo: " + actorId));
 
+        String estadoAnterior = ticket.getEstado().name();
+
+        if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO){
+            throw new SolicitudInvalidaException("No fue posible actualizar el estado del ticket");
+        } else if (ticket.getEstado() == EstadoTicket.RESUELTO ) {
+            throw new SolicitudInvalidaException("No es posible actualizar un ticket resuelto");
+        }
+
         ticket.setEstado(req.estado());
+
         if (req.estado() == EstadoTicket.RESUELTO){
             ticket.setResueltoEn(LocalDateTime.now());
         }
@@ -193,7 +212,8 @@ public class TicketServiceImpl implements TicketService {
         datosAuditoria.put("codigo", actualizado.getCodigo());
         datosAuditoria.put("areaId", actualizado.getArea().getId());
         datosAuditoria.put("prioridad", actualizado.getPrioridad().name());
-        datosAuditoria.put("estado", actualizado.getEstado().name());
+        datosAuditoria.put("estado anterior", estadoAnterior);
+        datosAuditoria.put("estado Actual", actualizado.getEstado().name());
         if (actualizado.getSolicitante() != null) {
             datosAuditoria.put("solicitanteId", actualizado.getSolicitante().getId());
         }
@@ -219,5 +239,45 @@ public class TicketServiceImpl implements TicketService {
             codigo = "TKT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         } while (ticketRepo.existsByCodigo(codigo));
         return codigo;
+    }
+
+    private void guardarAdjunto(Ticket ticket, Usuario usuario, MultipartFile archivo) {
+        String nombreOriginal = org.springframework.util.StringUtils.cleanPath(
+                Objects.requireNonNullElse(archivo.getOriginalFilename(), "adjunto")
+        );
+        String extension = "";
+        int dotIndex = nombreOriginal.lastIndexOf('.');
+        if (dotIndex >= 0 && dotIndex < nombreOriginal.length() - 1) {
+            extension = nombreOriginal.substring(dotIndex);
+        }
+
+        String storageKey = ticket.getCodigo() + "/" + UUID.randomUUID() + extension;
+        java.nio.file.Path basePath = java.nio.file.Paths.get(ticketDir).toAbsolutePath().normalize();
+        java.nio.file.Path destino = basePath.resolve(storageKey).normalize();
+
+        if (!destino.startsWith(basePath)) {
+            throw new SolicitudInvalidaException("Ruta de archivo no válida");
+        }
+
+        try {
+            java.nio.file.Files.createDirectories(destino.getParent());
+            java.nio.file.Files.copy(archivo.getInputStream(), destino, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) {
+            throw new SolicitudInvalidaException("No se ha podido generar el archivo adjunto");
+        }
+
+        String mimeType = archivo.getContentType() != null && !archivo.getContentType().isBlank()
+                ? archivo.getContentType()
+                : "application/octet-stream";
+
+        TicketAdjunto adjunto = new TicketAdjunto();
+        adjunto.setTicket(ticket);
+        adjunto.setUsuario(usuario);
+        adjunto.setNombreOriginal(nombreOriginal);
+        adjunto.setStorageKey(storageKey);
+        adjunto.setMimeType(mimeType);
+        adjunto.setTamanoBytes(archivo.getSize());
+
+        adjuntoRepo.save(adjunto);
     }
 }

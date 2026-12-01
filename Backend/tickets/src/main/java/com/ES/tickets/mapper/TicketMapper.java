@@ -1,6 +1,7 @@
 package com.ES.tickets.mapper;
 
 import com.ES.tickets.dto.response.AreaResumenResponse;
+import com.ES.tickets.dto.response.ComentarioResponse;
 import com.ES.tickets.dto.response.TicketResponse;
 import com.ES.tickets.dto.response.UsuarioResumenResponse;
 import com.ES.tickets.entity.Area;
@@ -16,30 +17,24 @@ public final class TicketMapper {
     }
 
     public static TicketResponse crearTicketMapper(Ticket t){
+        return crearTicketMapper(t, List.of());
+    }
+
+    public static TicketResponse crearTicketMapper(Ticket t, List<ComentarioResponse> comentarios){
         if (t == null) {
             return null;
         }
 
+        List<ComentarioResponse> comentariosDto = comentarios == null
+                ? List.of()
+                : comentarios;
         return new TicketResponse(t.getId(),
-            t.getCodigo(),
-            toAreaResumen(t.getArea()),
-            toUsuarioResumen(t.getCreadoPor()),
-            toUsuarioResumen(t.getSolicitante()),
-            toUsuarioResumen(t.getAsignadoA()),
-            toUsuarioResumen(t.getAsignadoPor()),
-            t.getTitulo(),
-            t.getDescripcion(),
-            t.getPrioridad(),
-            t.getEstado(),
-            t.getFechaProgramada(),
-            t.getHoraProgramada(),
-            t.getDuracionMinutos(),
-            t.getInstrucciones(),
-            t.getAsignadoEn(),
-            t.getResueltoEn(),
-            t.getCreatedAt(),
-            t.getUpdatedAt(),
-            List.of()
+            t.getCodigo(), toAreaResumen(t.getArea()), toUsuarioResumen(t.getCreadoPor()),
+            toUsuarioResumen(t.getSolicitante()), toUsuarioResumen(t.getAsignadoA()),
+            toUsuarioResumen(t.getAsignadoPor()), t.getTitulo(), t.getDescripcion(),
+            t.getPrioridad(), t.getEstado(), t.getFechaProgramada(), t.getHoraProgramada(),
+            t.getDuracionMinutos(), t.getInstrucciones(), t.getAsignadoEn(), t.getResueltoEn(),
+            t.getCreatedAt(), t.getUpdatedAt(), comentariosDto
         );
     }
 
@@ -64,4 +59,6 @@ public final class TicketMapper {
                 usuario.getEmail()
         );
     }
+
+
 }

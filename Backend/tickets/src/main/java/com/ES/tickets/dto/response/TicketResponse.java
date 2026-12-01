@@ -28,6 +28,6 @@ public record TicketResponse(
         LocalDateTime resueltoEn,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        List<AdjuntoResponse> adjuntos
+        List<ComentarioResponse> adjuntos
 ) {
 }
