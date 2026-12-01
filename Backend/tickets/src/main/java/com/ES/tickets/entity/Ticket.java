@@ -80,7 +80,7 @@ public class Ticket {
 
     @Version
     @Column(nullable = false)
-    private Long version;
+    private Integer version;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

@@ -32,8 +32,8 @@ public class RegistroAuditoria {
     private String entidadId;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "datos", columnDefinition = "json")
-    private Map<String, Object> datos;
+    @Column(name = "detalles", columnDefinition = "json")
+    private Map<String, Object> detalles;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

@@ -8,6 +8,8 @@ import com.ES.tickets.entity.*;
 import com.ES.tickets.entity.enums.EstadoTicket;
 import com.ES.tickets.entity.enums.RolArea;
 import com.ES.tickets.entity.enums.TipoNotificacion;
+import com.ES.tickets.exception.RecursoNoEncontradoException;
+import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.mapper.TicketMapper;
 import com.ES.tickets.repository.*;
 import com.ES.tickets.service.TicketService;
@@ -42,7 +44,7 @@ public class TicketServiceImpl implements TicketService {
     @Override
     public TicketResponse obtener(Long id) {
         Ticket ticket = ticketRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
         return TicketMapper.crearTicketMapper(ticket);
     }
 
@@ -51,17 +53,17 @@ public class TicketServiceImpl implements TicketService {
     public TicketResponse crear(Long creadorId, CrearTicketRequest req, MultipartFile archivo) {
         Usuario creador = usuarioRepo.findById(creadorId)
                 .filter(Usuario::isActivo)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario creador no válido o inactivo"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario creador no válido o inactivo"));
 
         Area area = areaRepo.findById(req.areaId())
                 .filter(Area::isActiva)
-                .orElseThrow(() -> new IllegalArgumentException("Area no válida o inactiva"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Area no válida o inactiva"));
 
         Usuario solicitante = null;
         if (req.solicitanteId() != null){
             solicitante = usuarioRepo.findById(req.solicitanteId())
                     .filter(Usuario::isActivo)
-                    .orElseThrow(() -> new IllegalArgumentException("Usuario solicitante no válido o inactivo"));
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Usuario solicitante no válido o inactivo"));
         }
 
         Ticket ticket = new Ticket();
@@ -117,17 +119,17 @@ public class TicketServiceImpl implements TicketService {
                 .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado o inválido"));
 
         if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO) {
-            throw new IllegalStateException("No se puede asignar un ticket cerrado o cancelado");
+            throw new RecursoNoEncontradoException("No se puede asignar un ticket cerrado o cancelado");
         }
 
         AreaMiembro encargado = areaMiembroRepo
                 .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), actorId)
                 .filter(m -> m.getRolArea() == RolArea.ENCARGADO)
-                .orElseThrow(() -> new IllegalArgumentException("El usuario no es un encargado activo de esta área"));
+                .orElseThrow(() -> new SolicitudInvalidaException("El usuario no es un encargado activo de esta área"));
 
         AreaMiembro delegado = areaMiembroRepo
                 .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), req.asigandoId())
-                .orElseThrow(() -> new IllegalArgumentException("El usuario asignado no pertenece o no está activo en el área"));
+                .orElseThrow(() -> new SolicitudInvalidaException("El usuario asignado no pertenece o no está activo en el área"));
 
         boolean yaEstabaAsignado = ticket.getAsignadoA() != null;
 
@@ -166,10 +168,10 @@ public class TicketServiceImpl implements TicketService {
     @Transactional
     public TicketResponse actualizar(Long ticketId, Long actorId, CambiarEstadoTicketRequest req) {
         Ticket ticket = ticketRepo.findById(ticketId)
-                .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado: " + ticketId));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado: " + ticketId));
         Usuario actor = usuarioRepo.findById(actorId)
                 .filter(Usuario::isActivo)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario no válido o inactivo: " + actorId));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no válido o inactivo: " + actorId));
 
         ticket.setEstado(req.estado());
         if (req.estado() == EstadoTicket.RESUELTO){
@@ -206,7 +208,7 @@ public class TicketServiceImpl implements TicketService {
         registro.setAccion(accion);
         registro.setEntidad(entidad);
         registro.setEntidadId(entidadId);
-        registro.setDatos(datos);
+        registro.setDetalles(datos);
         registro.setCreatedAt(LocalDateTime.now());
         registroRepo.save(registro);
     }

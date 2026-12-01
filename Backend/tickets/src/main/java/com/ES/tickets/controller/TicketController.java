@@ -39,7 +39,7 @@ public class TicketController {
         return service.crear(creadorId, req, archivo);
     }
 
-    @PutMapping("/{ticketId}/asignar}")
+    @PutMapping("/{ticketId}/asignar")
     public TicketResponse asignar(@PathVariable Long ticketId,
                                   @RequestHeader("X-User-Id") Long actorId,
                                   @Valid @RequestBody AsignarTicketRequest req
