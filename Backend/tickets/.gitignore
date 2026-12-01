@@ -33,3 +33,5 @@ build/
 .vscode/
 ### variables entorno ###
 .env
+.env.*
+!.env.example
