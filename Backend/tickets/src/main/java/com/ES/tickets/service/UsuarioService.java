@@ -12,4 +12,5 @@ public interface UsuarioService {
     UsuarioResumenResponse crear(UsuarioCrearRequest req);
     UsuarioResumenResponse actualizar (Long id, UsuarioActualizarRequest req);
     void desactivar (Long id);
+    void activar (Long id);
 }

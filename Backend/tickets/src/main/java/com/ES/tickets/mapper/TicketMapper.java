@@ -56,7 +56,8 @@ public final class TicketMapper {
         return new UsuarioResumenResponse(
                 usuario.getId(),
                 usuario.getNombre(),
-                usuario.getEmail()
+                usuario.getEmail(),
+                usuario.isActivo()
         );
     }
 

@@ -19,7 +19,8 @@ public final class UsuarioMapper {
         return new UsuarioResumenResponse(
                 u.getId(),
                 u.getNombre(),
-                u.getEmail()
+                u.getEmail(),
+                u.isActivo()
         );
 
     }

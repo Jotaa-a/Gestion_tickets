@@ -3,11 +3,13 @@ package com.ES.tickets.service.serviceImpl;
 import com.ES.tickets.dto.request.UsuarioActualizarRequest;
 import com.ES.tickets.dto.request.UsuarioCrearRequest;
 import com.ES.tickets.dto.response.UsuarioResumenResponse;
+import com.ES.tickets.entity.RegistroAuditoria;
 import com.ES.tickets.entity.Usuario;
 import com.ES.tickets.exception.ConflictoException;
 import com.ES.tickets.exception.RecursoNoEncontradoException;
 import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.mapper.UsuarioMapper;
+import com.ES.tickets.repository.RegistroAuditoriaRepository;
 import com.ES.tickets.repository.UsuarioRepository;
 import com.ES.tickets.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -15,13 +17,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepo;
+    private final RegistroAuditoriaRepository registroRepo;
     private final PasswordEncoder encoder;
 
     @Override
@@ -61,6 +67,15 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setActivo(true);
 
         Usuario guardado = usuarioRepo.save(usuario);
+
+        Map<String, Object> datosAuditoria = new LinkedHashMap<>();
+        datosAuditoria.put("nombre", guardado.getNombre());
+        datosAuditoria.put("email", guardado.getEmail());
+        datosAuditoria.put("rolSistema", guardado.getRolSistema().name());
+        datosAuditoria.put("activo", guardado.isActivo());
+
+        registrarAuditoria(null, "CREAR_USUARIO", "USUARIO", String.valueOf(guardado.getId()), datosAuditoria);
+
         return UsuarioMapper.usuarioMapper(guardado);
     }
 
@@ -91,6 +106,15 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setActivo(req.activo());
 
         Usuario actualizado = usuarioRepo.save(usuario);
+
+        Map<String, Object> datosAuditoria = new LinkedHashMap<>();
+        datosAuditoria.put("nombre", actualizado.getNombre());
+        datosAuditoria.put("email", actualizado.getEmail());
+        datosAuditoria.put("rolSistema", actualizado.getRolSistema().name());
+        datosAuditoria.put("activo", actualizado.isActivo());
+
+        registrarAuditoria(null, "ACTUALIZAR_USUARIO", "USUARIO", String.valueOf(actualizado.getId()), datosAuditoria);
+
         return UsuarioMapper.usuarioMapper(actualizado);
     }
 
@@ -101,6 +125,44 @@ public class UsuarioServiceImpl implements UsuarioService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
 
         usuario.setActivo(false);
+
+        Map<String, Object> datosAuditoria = new LinkedHashMap<>();
+        datosAuditoria.put("nombre", usuario.getNombre());
+        datosAuditoria.put("email", usuario.getEmail());
+        datosAuditoria.put("rolSistema", usuario.getRolSistema().name());
+        datosAuditoria.put("activo", usuario.isActivo());
+
+        registrarAuditoria(null, "DESACTIVAR_USUARIO", "USUARIO", String.valueOf(usuario.getId()), datosAuditoria);
+
         usuarioRepo.save(usuario);
+    }
+
+    @Override
+    @Transactional
+    public void activar(Long id){
+        Usuario usuario = usuarioRepo.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+
+        usuario.setActivo(true);
+
+        Map<String, Object> datosAuditoria = new LinkedHashMap<>();
+        datosAuditoria.put("nombre", usuario.getNombre());
+        datosAuditoria.put("email", usuario.getEmail());
+        datosAuditoria.put("rolSistema", usuario.getRolSistema().name());
+        datosAuditoria.put("activo", usuario.isActivo());
+
+        registrarAuditoria(null, "ACTIVAR_USUARIO", "USUARIO", String.valueOf(usuario.getId()), datosAuditoria);
+        usuarioRepo.save(usuario);
+    }
+
+    private void registrarAuditoria(Usuario usuario, String accion, String entidad, String entidadId, Map<String, Object> datos){
+        RegistroAuditoria registro = new RegistroAuditoria();
+        registro.setUsuario(usuario);
+        registro.setAccion(accion);
+        registro.setEntidad(entidad);
+        registro.setEntidadId(entidadId);
+        registro.setDetalles(datos);
+        registro.setCreatedAt(LocalDateTime.now());
+        registroRepo.save(registro);
     }
 }
