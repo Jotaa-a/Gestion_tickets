@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface AreaMiembroRepository extends JpaRepository<AreaMiembro, Long> {
     boolean existsByArea_IdAndUsuario_IdAndActivoTrue(Long areaId, Long usuarioId);
     Optional<AreaMiembro> findByArea_IdAndUsuario_IdAndActivoTrue(Long area, Long usuario );
-    List<AreaMiembro> findByArea_IdAndActivoTrue(Long area);
+    Optional<AreaMiembro> findByArea_IdAndUsuario_IdAndRolAreaAndActivoTrue(Long areaId, Long usuarioId, RolArea rol);
     List<AreaMiembro> findByArea_IdAndRolAreaAndActivoTrue(Long areaId, RolArea rolArea);
 
 }

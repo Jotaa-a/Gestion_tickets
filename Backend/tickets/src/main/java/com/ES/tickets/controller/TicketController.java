@@ -3,6 +3,7 @@ package com.ES.tickets.controller;
 import com.ES.tickets.dto.request.AsignarTicketRequest;
 import com.ES.tickets.dto.request.CambiarEstadoTicketRequest;
 import com.ES.tickets.dto.request.CrearTicketRequest;
+import com.ES.tickets.dto.request.ReasignarTicketRequest;
 import com.ES.tickets.dto.response.TicketResponse;
 import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.service.TicketService;
@@ -64,6 +65,24 @@ public class TicketController {
             @Valid @RequestBody CambiarEstadoTicketRequest req
     ){
         return service.actualizar(ticketId, actorId, req);
+    }
+
+    @PatchMapping("/{id}/estado")
+    public TicketResponse cambiarEstado(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long actorId,
+            @Valid @RequestBody CambiarEstadoTicketRequest req
+    ) {
+        return service.cambiarEstado(id, actorId, req);
+    }
+
+    @PatchMapping("/{id}/reasignar")
+    public TicketResponse reasignar(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long actorId,
+            @Valid @RequestBody ReasignarTicketRequest req
+    ) {
+        return service.reasignar(id, actorId, req);
     }
 
     private CrearTicketRequest parsearYValidarRequest(String datosJson) {

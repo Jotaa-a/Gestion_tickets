@@ -3,6 +3,7 @@ package com.ES.tickets.service.serviceImpl;
 import com.ES.tickets.dto.request.AsignarTicketRequest;
 import com.ES.tickets.dto.request.CambiarEstadoTicketRequest;
 import com.ES.tickets.dto.request.CrearTicketRequest;
+import com.ES.tickets.dto.request.ReasignarTicketRequest;
 import com.ES.tickets.dto.response.TicketResponse;
 import com.ES.tickets.entity.*;
 import com.ES.tickets.entity.enums.EstadoTicket;
@@ -224,6 +225,103 @@ public class TicketServiceImpl implements TicketService {
         return TicketMapper.crearTicketMapper(actualizado);
     }
 
+    @Override
+    @Transactional
+    public TicketResponse cambiarEstado (Long ticketId, Long actorId, CambiarEstadoTicketRequest req){
+        Usuario actor = usuarioRepo.findById(actorId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario actor no encontrado"));
+
+        Ticket ticket = ticketRepo.findById(ticketId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
+
+        EstadoTicket estadoAnterior = ticket.getEstado();
+        EstadoTicket nuevoEstado = req.estado();
+
+        if (estadoAnterior == nuevoEstado ) {
+            throw new SolicitudInvalidaException("El ticket ya se encuentra en estado: " + nuevoEstado);
+        }
+
+        validarTransicionEstado(estadoAnterior, nuevoEstado);
+
+        ticket.setEstado(nuevoEstado);
+        Ticket actualizado = ticketRepo.save(ticket);
+
+        crearNotificacionSiAplica(
+                actualizado.getCreadoPor(),
+                actualizado,
+                TipoNotificacion.CAMBIO_ESTADO,
+                "El ticket " + actualizado.getCodigo() + " cambió de " + estadoAnterior + " a " + nuevoEstado
+        );
+
+        Map<String, Object> datosAuditoria = new LinkedHashMap<>();
+        datosAuditoria.put("estadoAnterior", estadoAnterior);
+        datosAuditoria.put("nuevoEstado", nuevoEstado);
+        if (req.comentario() != null && !req.comentario().isBlank()) {
+            datosAuditoria.put("comentario", req.comentario());
+        }
+        registrarAuditoria(actor, "CAMBIAR_ESTADO_TICKET", "TICKET", String.valueOf(actualizado.getId()), datosAuditoria);
+
+        return TicketMapper.crearTicketMapper(actualizado);
+
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse reasignar (Long ticketId, Long actorId, ReasignarTicketRequest req) {
+        Usuario actor = usuarioRepo.findById(actorId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario actor no encontrado"));
+
+        Ticket ticket = ticketRepo.findById(ticketId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
+
+        if (ticket.getEstado() == EstadoTicket.CERRADO) {
+            throw new SolicitudInvalidaException("No se puede reasignar un ticket cerrado");
+        }
+
+        AreaMiembro nuevoEncargadoMiembro = areaMiembroRepo
+                .findByArea_IdAndUsuario_IdAndRolAreaAndActivoTrue(
+                        ticket.getArea().getId(),
+                        req.nuevoEncargado(),
+                        RolArea.ENCARGADO
+                )
+                .orElseThrow(() -> new SolicitudInvalidaException("El usuario no es un encargado activo de esta área"));
+
+        Usuario nuevoEncargado = nuevoEncargadoMiembro.getUsuario();
+        if (!nuevoEncargado.isActivo()) {
+            throw new SolicitudInvalidaException("El encargado seleccionado está inactivo");
+        }
+
+        Long encargadoAnteriorId = ticket.getAsignadoA() != null ? ticket.getAsignadoA().getId() : null;
+        if (Objects.equals(encargadoAnteriorId, nuevoEncargado.getId())) {
+            throw new SolicitudInvalidaException("El ticket ya está asignado a este encargado");
+        }
+
+        ticket.setAsignadoA(nuevoEncargado);
+        if (ticket.getEstado() == EstadoTicket.PENDIENTE) {
+            ticket.setEstado(EstadoTicket.EN_PROGRESO);
+        }
+
+        Ticket actualizado = ticketRepo.save(ticket);
+
+        crearNotificacionSiAplica(
+                nuevoEncargado,
+                actualizado,
+                TipoNotificacion.TICKET_ASIGNADO,
+                "Se re asignó el ticket " + actualizado.getCodigo()
+        );
+
+        Map<String, Object> auditoria = new LinkedHashMap<>();
+        auditoria.put("encargadoAnteriorId", encargadoAnteriorId);
+        auditoria.put("nuevoEncargadoId", nuevoEncargado.getId());
+        auditoria.put("estadoActual", actualizado.getEstado().name());
+        if (req.motivo() != null && !req.motivo().isBlank()) {
+            auditoria.put("motivo", req.motivo());
+        }
+        registrarAuditoria(actor, "REASIGNAR_TICKET", "TICKET", String.valueOf(actualizado.getId()), auditoria);
+
+        return TicketMapper.crearTicketMapper(actualizado);
+    }
+
     private void registrarAuditoria(Usuario usuario, String accion, String entidad, String entidadId, Map<String, Object> datos){
         RegistroAuditoria registro = new RegistroAuditoria();
         registro.setUsuario(usuario);
@@ -281,5 +379,40 @@ public class TicketServiceImpl implements TicketService {
         adjunto.setTamanoBytes(archivo.getSize());
 
         adjuntoRepo.save(adjunto);
+    }
+
+    private void validarTransicionEstado(EstadoTicket actual, EstadoTicket siguiente) {
+        boolean valida = switch (actual) {
+            case PENDIENTE -> siguiente == EstadoTicket.ASIGNADO
+                    || siguiente == EstadoTicket.EN_PROGRESO
+                    || siguiente == EstadoTicket.CANCELADO;
+            case ASIGNADO -> siguiente == EstadoTicket.EN_PROGRESO
+                    || siguiente == EstadoTicket.CANCELADO;
+            case EN_PROGRESO -> siguiente == EstadoTicket.RESUELTO
+                    || siguiente == EstadoTicket.PENDIENTE
+                    || siguiente == EstadoTicket.CANCELADO;
+            case RESUELTO -> siguiente == EstadoTicket.CERRADO
+                    || siguiente == EstadoTicket.EN_PROGRESO;
+            case CERRADO, CANCELADO -> false;
+        };
+        if (!valida) {
+            throw new SolicitudInvalidaException("Transición de estado no permitida: " + actual + " -> " + siguiente);
+        }
+    }
+
+    private void crearNotificacionSiAplica (
+            Usuario nuevoEncargado,
+            Ticket ticket,
+            TipoNotificacion tipo,
+            String mensaje
+    ){
+        Notificacion notificacion = new Notificacion();
+        notificacion.setUsuario(nuevoEncargado);
+        notificacion.setTicket(ticket);
+        notificacion.setTipo(tipo);
+        notificacion.setMensaje(mensaje);
+        notificacion.setLeida(false);
+
+        notificacionRepo.save(notificacion);
     }
 }
