@@ -31,6 +31,7 @@ public class AreaServiceImpl implements AreaService {
     private final RegistroAuditoriaRepository registroRepo;
 
     @Override
+    @Transactional(readOnly = true)
     public List<AreaResumenResponse> listar() {
         return areaRepo.findAll()
                 .stream()
@@ -39,6 +40,7 @@ public class AreaServiceImpl implements AreaService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public AreaDetalleResponse obtener(Long id) {
         Area area = areaRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Area no encontrada"));

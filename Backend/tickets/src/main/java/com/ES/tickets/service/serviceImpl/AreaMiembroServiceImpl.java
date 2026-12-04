@@ -35,6 +35,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
     private final UsuarioRepository usuarioRepo;
 
     @Override
+    @Transactional(readOnly = true)
     public List<AreaMiembroResponse> listar() {
         return areaMRepo.findAll()
                 .stream()
@@ -43,6 +44,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public AreaMiembroResponse obtener(Long id) {
         AreaMiembro areaMiembro = areaMRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Area mmiembro no encontrada"));
@@ -141,6 +143,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
     }
 
     @Override
+    @Transactional
     public void desactivar(Long id) {
         AreaMiembro areaMiembro = areaMRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Area miembro no encontrada"));
@@ -162,6 +165,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
     }
 
     @Override
+    @Transactional
     public void activar(Long id) {
         AreaMiembro areaMiembro = areaMRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Area miembro no encontrada"));

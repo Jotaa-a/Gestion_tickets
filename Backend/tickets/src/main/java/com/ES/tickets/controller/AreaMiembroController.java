@@ -37,13 +37,13 @@ public class AreaMiembroController {
         return service.actualizar(id, req);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/desactivar/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desactivar (@PathVariable Long id) {
         service.desactivar(id);
     }
 
-    @PatchMapping("/{id}")
+    @PatchMapping("/activar/{id}")
     @ResponseStatus(HttpStatus.OK)
     public void activar (@PathVariable Long id) {
         service.activar(id);

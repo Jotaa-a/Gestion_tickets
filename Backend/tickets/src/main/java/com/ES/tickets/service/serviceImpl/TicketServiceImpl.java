@@ -40,6 +40,7 @@ public class TicketServiceImpl implements TicketService {
     private final TicketAdjuntoRepository adjuntoRepo;
 
     @Override
+    @Transactional(readOnly = true)
     public List<TicketResponse> listar() {
         return ticketRepo.findAll()
                 .stream()
@@ -48,6 +49,7 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TicketResponse obtener(Long id) {
         Ticket ticket = ticketRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
@@ -133,7 +135,7 @@ public class TicketServiceImpl implements TicketService {
         }
 
         AreaMiembro encargado = areaMiembroRepo
-                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), actorId)
+                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), req.asigandoId())
                 .filter(m -> m.getRolArea() == RolArea.ENCARGADO)
                 .orElseThrow(() -> new SolicitudInvalidaException("El usuario no es un encargado activo de esta área"));
 
