@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 public record NotificacionResponse(
         Long id,
+        Long usuarioId,
         Long ticketId,
         String ticketCodigo,
         TipoNotificacion tipo,

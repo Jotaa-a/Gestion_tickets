@@ -11,6 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface NotificacionRepository extends JpaRepository<Notificacion, Long> {
+    Page<Notificacion> findByUsuario_IdAndLeidaFalseOrderByCreatedAtDesc(Long usuarioId, Pageable pageable);
     Page<Notificacion> findByUsuario_IdOrderByCreatedAtDesc(Long usuarioId, Pageable pageable);
     Optional<Notificacion> findByIdAndUsuario_Id(Long id, Long usuarioId);
     long countByUsuario_IdAndLeidaFalse(Long usuarioId);
