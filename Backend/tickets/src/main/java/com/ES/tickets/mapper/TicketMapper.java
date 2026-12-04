@@ -46,7 +46,8 @@ public final class TicketMapper {
         return new AreaResumenResponse(
                 area.getId(),
                 area.getNombre(),
-                area.getCodigo()
+                area.getCodigo(),
+                area.isActiva()
         );
     }
 
