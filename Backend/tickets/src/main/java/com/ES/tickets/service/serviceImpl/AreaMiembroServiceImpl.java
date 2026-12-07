@@ -127,7 +127,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
         areaMiembro.setUsuario(usuario);
         areaMiembro.setRolArea(req.rolArea());
         areaMiembro.setActivo(req.activo());
-        areaMiembro.setCreatedAt(LocalDateTime.now());
+        areaMiembro.setCreatedAt(area.getCreatedAt());
 
         AreaMiembro actualizada = areaMRepo.save(areaMiembro);
 

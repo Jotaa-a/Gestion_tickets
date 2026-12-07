@@ -63,9 +63,12 @@ public class AreaServiceImpl implements AreaService {
             throw new ConflictoException("Ya existe un area con nombre: " + req.nombre());
         }
 
+        String codiogoNormalizado = req.codigo().trim().toLowerCase();
+        String nombreNormalizado = req.nombre().trim();
+
         Area area = new Area();
-        area.setNombre(req.nombre());
-        area.setCodigo(req.codigo());
+        area.setNombre(nombreNormalizado);
+        area.setCodigo(codiogoNormalizado);
         area.setDescripcion(req.descripcion());
 
         Area guardada = areaRepo.save(area);
@@ -165,7 +168,7 @@ public class AreaServiceImpl implements AreaService {
         if (area.getDescripcion() != null && !area.getDescripcion().isBlank()){datosAuditoria.put("Descripción", area.getDescripcion());}
         datosAuditoria.put("activo", area.isActiva());
 
-        registrarAuditoria(null, "DESACTIVAR_AREA", "AREA", String.valueOf(area.getId()), datosAuditoria);
+        registrarAuditoria(null, "ACTIVAR_AREA", "AREA", String.valueOf(area.getId()), datosAuditoria);
 
         areaRepo.save(area);
 

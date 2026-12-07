@@ -53,6 +53,7 @@ public class NotificacionServiceImpl implements NotificacionService {
     }
 
     @Override
+    @Transactional
     public NotificacionResponse marcarComoLeida(Long id) {
         Notificacion notificacion = notificacionRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Notificación no encontrada"));
@@ -66,6 +67,7 @@ public class NotificacionServiceImpl implements NotificacionService {
     }
 
     @Override
+    @Transactional
     public int marcarTodasComoLeidas(Long usuarioId, int page, int size) {
         if (!usuarioRepo.existsById(usuarioId)) {
             throw new RecursoNoEncontradoException("Usuario no encontrado");
