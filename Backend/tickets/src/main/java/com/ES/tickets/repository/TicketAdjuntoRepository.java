@@ -9,6 +9,8 @@ import java.util.Optional;
 
 @Repository
 public interface TicketAdjuntoRepository extends JpaRepository<TicketAdjunto, Long> {
-    List<TicketAdjunto> findByTicket_IdOrderByCreatedAtAsc (Long ticketId);
+    List<TicketAdjunto> findByTicket_IdOrderByIdAsc (Long ticketId);
     Optional<TicketAdjunto> findByIdAndTicket_Id (Long id, Long ticketId);
+
+    List<TicketAdjunto> id(Long id);
 }

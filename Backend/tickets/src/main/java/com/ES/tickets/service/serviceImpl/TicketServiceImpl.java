@@ -1,9 +1,8 @@
 package com.ES.tickets.service.serviceImpl;
 
-import com.ES.tickets.dto.request.AsignarTicketRequest;
-import com.ES.tickets.dto.request.CambiarEstadoTicketRequest;
-import com.ES.tickets.dto.request.CrearTicketRequest;
-import com.ES.tickets.dto.request.ReasignarTicketRequest;
+import com.ES.tickets.dto.request.*;
+import com.ES.tickets.dto.response.AdjuntoResponse;
+import com.ES.tickets.dto.response.ComentarioResponse;
 import com.ES.tickets.dto.response.TicketResponse;
 import com.ES.tickets.entity.*;
 import com.ES.tickets.entity.enums.EstadoTicket;
@@ -14,8 +13,11 @@ import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.mapper.TicketMapper;
 import com.ES.tickets.repository.*;
 import com.ES.tickets.service.TicketService;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -52,17 +54,14 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional(readOnly = true)
     public TicketResponse obtener(Long id) {
-        Ticket ticket = ticketRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
+        Ticket ticket = validarTicketExistnte(id);
         return TicketMapper.crearTicketMapper(ticket);
     }
 
     @Override
     @Transactional
     public TicketResponse crear(Long creadorId, CrearTicketRequest req, MultipartFile archivo) {
-        Usuario creador = usuarioRepo.findById(creadorId)
-                .filter(Usuario::isActivo)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario creador no válido o inactivo"));
+        Usuario creador = ObtenerUsuarioActivo(creadorId);
 
         Area area = areaRepo.findById(req.areaId())
                 .filter(Area::isActiva)
@@ -128,8 +127,7 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse asignar(Long ticketId, Long actorId, AsignarTicketRequest req) {
-        Ticket ticket = ticketRepo.findById(ticketId)
-                .orElseThrow(() -> new IllegalArgumentException("Ticket no encontrado o inválido"));
+        Ticket ticket = validarTicketExistnte(ticketId);
 
         if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO) {
             throw new SolicitudInvalidaException("No se puede asignar un ticket cerrado o cancelado");
@@ -180,11 +178,9 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse actualizar(Long ticketId, Long actorId, CambiarEstadoTicketRequest req) {
-        Ticket ticket = ticketRepo.findById(ticketId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado: " + ticketId));
-        Usuario actor = usuarioRepo.findById(actorId)
-                .filter(Usuario::isActivo)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no válido o inactivo: " + actorId));
+        Ticket ticket = validarTicketExistnte(ticketId);
+
+        Usuario actor = ObtenerUsuarioActivo(actorId);
 
         String estadoAnterior = ticket.getEstado().name();
 
@@ -228,11 +224,9 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse cambiarEstado (Long ticketId, Long actorId, CambiarEstadoTicketRequest req){
-        Usuario actor = usuarioRepo.findById(actorId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario actor no encontrado"));
+        Usuario actor = ObtenerUsuarioActivo(actorId);
 
-        Ticket ticket = ticketRepo.findById(ticketId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
+        Ticket ticket = validarTicketExistnte(ticketId);
 
         EstadoTicket estadoAnterior = ticket.getEstado();
         EstadoTicket nuevoEstado = req.estado();
@@ -268,11 +262,8 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse reasignar (Long ticketId, Long actorId, ReasignarTicketRequest req) {
-        Usuario actor = usuarioRepo.findById(actorId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario actor no encontrado"));
-
-        Ticket ticket = ticketRepo.findById(ticketId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
+        Usuario actor = ObtenerUsuarioActivo(actorId);
+        Ticket ticket = validarTicketExistnte(ticketId);
 
         if (ticket.getEstado() == EstadoTicket.CERRADO) {
             throw new SolicitudInvalidaException("No se puede reasignar un ticket cerrado");
@@ -322,6 +313,124 @@ public class TicketServiceImpl implements TicketService {
         return TicketMapper.crearTicketMapper(actualizado);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ComentarioResponse> listarComentarios(Long ticketId) {
+        validarTicketExistnte(ticketId);
+
+        return comentarioRepo.findByTicket_IdOrderByCreatedAtAsc(ticketId)
+                .stream()
+                .map(c -> new ComentarioResponse(
+                        c.getId(),
+                        c.getTicket().getId(),
+                        c.getAutor().getId(),
+                        c.getAutor().getNombre(),
+                        c.getComentario(),
+                        c.getCreatedAt()
+                ))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public ComentarioResponse agregarComentario(Long id, Long actorId, CrearComentarioRequest req) {
+        Usuario actor = ObtenerUsuarioActivo(actorId);
+        Ticket ticket = validarTicketExistnte(id);
+
+        TicketComentario comentario = new TicketComentario();
+        comentario.setTicket(ticket);
+        comentario.setAutor(actor);
+        comentario.setComentario(req.comentario().trim());
+        comentario.setCreatedAt(LocalDateTime.now());
+
+        TicketComentario guardado = comentarioRepo.save(comentario);
+
+        registrarAuditoria(
+                actor,
+                "AGREGAR_COMENTARIO_TICKET",
+                "TICKET",
+                String.valueOf(ticket.getId()),
+                Map.of(
+                        "codigo", ticket.getCodigo(),
+                        "ComentarioId", guardado.getId()
+                )
+        );
+        return new ComentarioResponse(
+                guardado.getId(),
+                ticket.getId(),
+                actor.getId(),
+                actor.getNombre(),
+                guardado.getComentario(),
+                guardado.getCreatedAt()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdjuntoResponse> listarAdjuntos(Long id) {
+        Ticket ticket = validarTicketExistnte(id);
+
+        return adjuntoRepo.findByTicket_IdOrderByIdAsc(id)
+                .stream()
+                .map(this::toAdjuntoResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public AdjuntoResponse subirAdjunto(Long id, Long actorId, MultipartFile archivo) {
+        if (archivo == null || archivo.isEmpty()) {
+            throw new SolicitudInvalidaException("Debes enviar un archivo adjunto válido.");
+        }
+        Usuario actor = ObtenerUsuarioActivo(actorId);
+        Ticket ticket = validarTicketExistnte(id);
+
+        TicketAdjunto guardado = guardarAdjunto(ticket, actor, archivo);
+
+        registrarAuditoria(
+                actor,
+                "SUBIR_ADJUNTO_TICKET",
+                "TIKCET",
+                String.valueOf(ticket.getId()),
+                Map.of(
+                        "codigo", ticket.getCodigo(),
+                        "adjuntoId", guardado.getId()
+                )
+        );
+
+        return toAdjuntoResponse(guardado);
+    }
+
+    @Override
+    public ResponseEntity<Resource> descargarAdjunto(Long ticketId, Long adjuntoId) {
+        validarTicketExistnte(ticketId);
+
+        TicketAdjunto adjunto = adjuntoRepo.findByIdAndTicket_Id(adjuntoId, ticketId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Adjunto no encontrado para este ticket"));
+
+        java.nio.file.Path basePath = java.nio.file.Paths.get(ticketDir).toAbsolutePath().normalize();
+        java.nio.file.Path archivoPath = basePath.resolve(adjunto.getStorageKey()).normalize();
+
+        if (!archivoPath.startsWith(basePath) || !java.nio.file.Files.exists(archivoPath)) {
+            throw new RecursoNoEncontradoException("El archivo físico no existe en el almacenamiento");
+        }
+
+        try {
+            Resource resource = new UrlResource(archivoPath.toUri());
+            String contentType = adjunto.getMimeType() != null ? adjunto.getMimeType() : "application/octet-stream";
+
+            return ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.parseMediaType(contentType))
+                    .header(
+                            org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"" + adjunto.getNombreOriginal() + "\""
+                    )
+                    .body(resource);
+        } catch (java.net.MalformedURLException e) {
+            throw new SolicitudInvalidaException("No se pudo leer el archivo adjunto");
+        }
+    }
+
     private void registrarAuditoria(Usuario usuario, String accion, String entidad, String entidadId, Map<String, Object> datos){
         RegistroAuditoria registro = new RegistroAuditoria();
         registro.setUsuario(usuario);
@@ -341,7 +450,7 @@ public class TicketServiceImpl implements TicketService {
         return codigo;
     }
 
-    private void guardarAdjunto(Ticket ticket, Usuario usuario, MultipartFile archivo) {
+    private TicketAdjunto guardarAdjunto(Ticket ticket, Usuario usuario, MultipartFile archivo) {
         String nombreOriginal = org.springframework.util.StringUtils.cleanPath(
                 Objects.requireNonNullElse(archivo.getOriginalFilename(), "adjunto")
         );
@@ -378,7 +487,7 @@ public class TicketServiceImpl implements TicketService {
         adjunto.setMimeType(mimeType);
         adjunto.setTamanoBytes(archivo.getSize());
 
-        adjuntoRepo.save(adjunto);
+        return adjuntoRepo.save(adjunto);
     }
 
     private void validarTransicionEstado(EstadoTicket actual, EstadoTicket siguiente) {
@@ -414,5 +523,29 @@ public class TicketServiceImpl implements TicketService {
         notificacion.setLeida(false);
 
         notificacionRepo.save(notificacion);
+    }
+
+    private Ticket validarTicketExistnte(Long ticketId){
+        return ticketRepo.findById(ticketId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket no encontrado"));
+    }
+
+    private Usuario ObtenerUsuarioActivo (Long id){
+        return usuarioRepo.findById(id)
+                .filter(Usuario::isActivo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no válido o inactivo: " + id));
+    }
+
+    private AdjuntoResponse toAdjuntoResponse(TicketAdjunto adjunto) {
+        return new AdjuntoResponse(
+                adjunto.getId(),
+                adjunto.getTicket().getId(),
+                adjunto.getNombreOriginal(),
+                adjunto.getMimeType(),
+                adjunto.getTamanoBytes(),
+                adjunto.getUsuario().getId(),
+                adjunto.getUsuario().getNombre(),
+                adjunto.getCreatedAt()
+        );
     }
 }

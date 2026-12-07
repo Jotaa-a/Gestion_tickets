@@ -1,10 +1,11 @@
 package com.ES.tickets.service;
 
-import com.ES.tickets.dto.request.AsignarTicketRequest;
-import com.ES.tickets.dto.request.CambiarEstadoTicketRequest;
-import com.ES.tickets.dto.request.CrearTicketRequest;
-import com.ES.tickets.dto.request.ReasignarTicketRequest;
+import com.ES.tickets.dto.request.*;
+import com.ES.tickets.dto.response.AdjuntoResponse;
+import com.ES.tickets.dto.response.ComentarioResponse;
 import com.ES.tickets.dto.response.TicketResponse;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -17,4 +18,9 @@ public interface TicketService {
     TicketResponse actualizar(Long ticketId, Long actorId, CambiarEstadoTicketRequest req);
     TicketResponse cambiarEstado (Long ticketId, Long actorId, CambiarEstadoTicketRequest req);
     TicketResponse reasignar (Long ticketId, Long actorId, ReasignarTicketRequest req);
+    List<ComentarioResponse> listarComentarios(Long ticketId);
+    ComentarioResponse agregarComentario(Long id, Long actorId, CrearComentarioRequest req);
+    List<AdjuntoResponse> listarAdjuntos(Long id);
+    AdjuntoResponse subirAdjunto(Long id, Long actorId, MultipartFile archivo);
+    ResponseEntity<Resource> descargarAdjunto(Long id, Long adjuntoId);
 }

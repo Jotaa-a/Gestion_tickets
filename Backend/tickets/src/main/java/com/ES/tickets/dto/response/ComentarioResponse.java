@@ -4,7 +4,9 @@ import java.time.LocalDateTime;
 
 public record ComentarioResponse(
         Long id,
-        UsuarioResumenResponse autor,
+        Long ticketId,
+        Long autroId,
+        String autroNombre,
         String comentario,
         LocalDateTime createdAt
 ) {

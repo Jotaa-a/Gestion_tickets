@@ -1,12 +1,13 @@
 package com.ES.tickets.controller;
 
-import com.ES.tickets.dto.request.AsignarTicketRequest;
-import com.ES.tickets.dto.request.CambiarEstadoTicketRequest;
-import com.ES.tickets.dto.request.CrearTicketRequest;
-import com.ES.tickets.dto.request.ReasignarTicketRequest;
+import com.ES.tickets.dto.request.*;
+import com.ES.tickets.dto.response.AdjuntoResponse;
+import com.ES.tickets.dto.response.ComentarioResponse;
 import com.ES.tickets.dto.response.TicketResponse;
 import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.service.TicketService;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import jakarta.validation.ConstraintViolation;
@@ -84,6 +85,47 @@ public class TicketController {
     ) {
         return service.reasignar(id, actorId, req);
     }
+
+    @GetMapping("/{id}/comentarios")
+    @ResponseStatus(HttpStatus.OK)
+    public List<ComentarioResponse> listComentario(@PathVariable Long id) {
+        return service.listarComentarios(id);
+    }
+
+    @PostMapping("/{id}/comentarios")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ComentarioResponse agreagarComentario(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long actorId,
+            @Valid @RequestBody CrearComentarioRequest req
+    ) {
+        return service.agregarComentario(id, actorId, req);
+    }
+
+    @GetMapping("/{id}/adjuntos")
+    @ResponseStatus(HttpStatus.OK)
+    public List<AdjuntoResponse> listarAdjuntos(@PathVariable Long id){
+        return service.listarAdjuntos(id);
+    }
+
+    @PostMapping(value = "/{id}/adjuntos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdjuntoResponse subirAdjunto(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long actorId,
+            @RequestPart("archivo") MultipartFile archivo
+    ) {
+        return service.subirAdjunto(id, actorId, archivo);
+    }
+
+    @GetMapping("/{id}/adjuntos/{adjuntoid}/descargar")
+    public ResponseEntity<Resource> descargarAdjunto (
+            @PathVariable Long id,
+            @PathVariable Long adjuntoId
+    ) {
+        return service.descargarAdjunto(id, adjuntoId);
+    }
+
 
     private CrearTicketRequest parsearYValidarRequest(String datosJson) {
         if (datosJson == null || datosJson.isBlank()) {
