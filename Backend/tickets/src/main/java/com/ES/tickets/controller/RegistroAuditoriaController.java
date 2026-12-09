@@ -1,7 +1,6 @@
 package com.ES.tickets.controller;
 
 import com.ES.tickets.dto.response.RegistroAuditoriaResponse;
-import com.ES.tickets.repository.RegistroAuditoriaRepository;
 import com.ES.tickets.service.RegistroAuditoriaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

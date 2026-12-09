@@ -33,7 +33,7 @@ public class AreaMiembroController {
     }
 
     @PutMapping("/actualizar/{id}")
-    public AreaMiembroResponse actualziar (@PathVariable Long id, @RequestBody AreaMiembroActualizarRequest req) {
+    public AreaMiembroResponse actualizar (@PathVariable Long id, @RequestBody AreaMiembroActualizarRequest req) {
         return service.actualizar(id, req);
     }
 

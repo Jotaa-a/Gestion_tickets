@@ -33,7 +33,7 @@ public class RegistroAuditoriaServiceImpl implements RegistroAuditoriaService {
         }
 
         String entidadLimpia = (entidad != null && !entidad.isBlank()) ? entidad.trim() : null;
-        String entidadIdLimpio = (entidad != null &&!entidadId.isBlank()) ? entidadId.trim() : null;
+        String entidadIdLimpio = (entidadId != null && !entidadId.isBlank()) ? entidadId.trim() : null;
         String accionLimpia = (accion != null && !accion.isBlank()) ? accion.trim() : null;
 
         Pageable pageable = PageRequest.of(page, size);

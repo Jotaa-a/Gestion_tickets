@@ -5,6 +5,7 @@ import com.ES.tickets.dto.request.AreaCrearRequest;
 import com.ES.tickets.dto.response.AreaDetalleResponse;
 import com.ES.tickets.dto.response.AreaResumenResponse;
 import com.ES.tickets.service.AreaService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -29,12 +30,12 @@ public class AreaController {
     }
 
     @PostMapping("/crear")
-    public AreaResumenResponse crear (@RequestBody AreaCrearRequest req) {
+    public AreaResumenResponse crear (@Valid @RequestBody AreaCrearRequest req) {
         return service.crear(req);
     }
 
     @PutMapping("/actualizar/{id}")
-    public AreaResumenResponse actualizar (@PathVariable Long id, @RequestBody AreaActualizarRequest req) {
+    public AreaResumenResponse actualizar (@PathVariable Long id, @Valid @RequestBody AreaActualizarRequest req) {
         return service.actualizar(id, req);
     }
 

@@ -122,7 +122,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public void desactivar(Long id) {
         Usuario usuario = usuarioRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new ConflictoException("Usuario no encontrado"));
 
         usuario.setActivo(false);
 
@@ -141,7 +141,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public void activar(Long id){
         Usuario usuario = usuarioRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new ConflictoException("Usuario no encontrado"));
 
         usuario.setActivo(true);
 

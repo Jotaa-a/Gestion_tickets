@@ -155,14 +155,13 @@ public class TicketServiceImpl implements TicketService {
 
         Ticket actualizado = ticketRepo.save(ticket);
 
-        Notificacion notificacion = new Notificacion();
-        notificacion.setUsuario(delegado.getUsuario());
-        notificacion.setTicket(actualizado);
-        notificacion.setTipo(yaEstabaAsignado ? TipoNotificacion.TICKET_REPROGRAMADO : TipoNotificacion.TICKET_ASIGNADO);
-        notificacion.setMensaje((yaEstabaAsignado ? "Ticket reprogramado: " : "Ticket asignado: ")
-                + actualizado.getCodigo() + " (" + req.fechaProgramada() + " " + req.horaProgramada() + ")");
-        notificacion.setLeida(false);
-        notificacionRepo.save(notificacion);
+        crearNotificacionSiAplica(
+                delegado.getUsuario(),
+                actualizado,
+                yaEstabaAsignado ? TipoNotificacion.TICKET_REPROGRAMADO : TipoNotificacion.TICKET_ASIGNADO,
+                (yaEstabaAsignado ? "Ticket reprogramado: " : "Se te ha asignado el ticket: ")
+                    + actualizado.getCodigo() + " (" + req.fechaProgramada() + " " + req.horaProgramada() + ")"
+        );
 
         Map<String, Object> datosAuditoria = new LinkedHashMap<>();
         datosAuditoria.put("codigo", actualizado.getCodigo());
@@ -288,9 +287,7 @@ public class TicketServiceImpl implements TicketService {
         }
 
         ticket.setAsignadoA(nuevoEncargado);
-        if (ticket.getEstado() == EstadoTicket.PENDIENTE) {
-            ticket.setEstado(EstadoTicket.EN_PROGRESO);
-        }
+        ticket.setEstado(EstadoTicket.ASIGNADO);
 
         Ticket actualizado = ticketRepo.save(ticket);
 
@@ -390,7 +387,7 @@ public class TicketServiceImpl implements TicketService {
         registrarAuditoria(
                 actor,
                 "SUBIR_ADJUNTO_TICKET",
-                "TIKCET",
+                "TICKET",
                 String.valueOf(ticket.getId()),
                 Map.of(
                         "codigo", ticket.getCodigo(),
@@ -493,12 +490,11 @@ public class TicketServiceImpl implements TicketService {
     private void validarTransicionEstado(EstadoTicket actual, EstadoTicket siguiente) {
         boolean valida = switch (actual) {
             case PENDIENTE -> siguiente == EstadoTicket.ASIGNADO
-                    || siguiente == EstadoTicket.EN_PROGRESO
                     || siguiente == EstadoTicket.CANCELADO;
             case ASIGNADO -> siguiente == EstadoTicket.EN_PROGRESO
                     || siguiente == EstadoTicket.CANCELADO;
             case EN_PROGRESO -> siguiente == EstadoTicket.RESUELTO
-                    || siguiente == EstadoTicket.PENDIENTE
+                    || siguiente == EstadoTicket.ASIGNADO
                     || siguiente == EstadoTicket.CANCELADO;
             case RESUELTO -> siguiente == EstadoTicket.CERRADO
                     || siguiente == EstadoTicket.EN_PROGRESO;

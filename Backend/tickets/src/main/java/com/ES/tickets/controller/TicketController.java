@@ -118,7 +118,7 @@ public class TicketController {
         return service.subirAdjunto(id, actorId, archivo);
     }
 
-    @GetMapping("/{id}/adjuntos/{adjuntoid}/descargar")
+    @GetMapping("/{id}/adjuntos/{adjuntoId}/descargar")
     public ResponseEntity<Resource> descargarAdjunto (
             @PathVariable Long id,
             @PathVariable Long adjuntoId

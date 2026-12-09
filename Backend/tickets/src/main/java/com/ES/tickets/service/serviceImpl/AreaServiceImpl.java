@@ -63,7 +63,7 @@ public class AreaServiceImpl implements AreaService {
             throw new ConflictoException("Ya existe un area con nombre: " + req.nombre());
         }
 
-        String codiogoNormalizado = req.codigo().trim().toLowerCase();
+        String codiogoNormalizado = req.codigo().trim().toUpperCase();
         String nombreNormalizado = req.nombre().trim();
 
         Area area = new Area();
