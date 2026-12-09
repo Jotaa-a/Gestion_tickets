@@ -6,6 +6,7 @@ import com.ES.tickets.dto.response.ComentarioResponse;
 import com.ES.tickets.dto.response.TicketResponse;
 import com.ES.tickets.entity.*;
 import com.ES.tickets.entity.enums.EstadoTicket;
+import com.ES.tickets.entity.enums.PrioridadTicket;
 import com.ES.tickets.entity.enums.RolArea;
 import com.ES.tickets.entity.enums.TipoNotificacion;
 import com.ES.tickets.exception.RecursoNoEncontradoException;
@@ -176,45 +177,61 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     @Transactional
-    public TicketResponse actualizar(Long ticketId, Long actorId, CambiarEstadoTicketRequest req) {
-        Ticket ticket = validarTicketExistnte(ticketId);
+    public TicketResponse actualizar(Long ticketId, Long actorId, ActualizarTicketRequest req) {
+        if (req == null ) { throw new SolicitudInvalidaException("No se pudo procesar la solicitud"); }
 
+        Ticket ticket = validarTicketExistnte(ticketId);
         Usuario actor = ObtenerUsuarioActivo(actorId);
 
-        String estadoAnterior = ticket.getEstado().name();
-
-        if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO){
-            throw new SolicitudInvalidaException("No fue posible actualizar el estado del ticket");
-        } else if (ticket.getEstado() == EstadoTicket.RESUELTO ) {
-            throw new SolicitudInvalidaException("No es posible actualizar un ticket resuelto");
+        if (ticket.getEstado() == EstadoTicket.CERRADO
+            || ticket.getEstado() == EstadoTicket.CANCELADO
+            || ticket.getEstado() == EstadoTicket.RESUELTO) {
+            throw new SolicitudInvalidaException("No es posible actualizar un ticket en estado " + ticket.getEstado().name());
         }
 
-        ticket.setEstado(req.estado());
+        boolean esCreador = ticket.getCreadoPor() != null && ticket.getCreadoPor().getId().equals(actor.getId());
+        boolean esEncargadoArea = areaMiembroRepo
+                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), actor.getId())
+                .map(m -> m.getRolArea() == RolArea.ENCARGADO)
+                .orElse(false);
 
-        if (req.estado() == EstadoTicket.RESUELTO){
-            ticket.setResueltoEn(LocalDateTime.now());
+        if (!esCreador) {
+            throw new SolicitudInvalidaException("No tienes permisos para actualizar este ticket");
         }
+
+        if (esCreador && !esEncargadoArea && ticket.getEstado() == EstadoTicket.EN_PROGRESO){
+            throw new SolicitudInvalidaException("El creado no puede modificar el ticket en progreso");
+        }
+
+        Usuario solicitante = null;
+        if (req.solicitanteId() != null) {
+            solicitante = ObtenerUsuarioActivo(req.solicitanteId());
+        }
+
+        String tituloAnterior = ticket.getTitulo();
+        PrioridadTicket prioriAnterior = ticket.getPrioridad();
+        Usuario solicitanteAnterior = ticket.getSolicitante();
+
+        String tituloNormalizado = req.titulo().trim().toUpperCase();
+
+        ticket.setTitulo(tituloNormalizado);
+        ticket.setDescripcion(req.descripcion());
+        ticket.setPrioridad(req.prioridad());
+        ticket.setSolicitante(solicitante);
 
         Ticket actualizado = ticketRepo.save(ticket);
 
-        if (req.comentario() != null && !req.comentario().isBlank()) {
-            TicketComentario comentario = new TicketComentario();
-            comentario.setTicket(actualizado);
-            comentario.setAutor(actor);
-            comentario.setComentario(req.comentario().trim());
-            comentario.setCreatedAt(LocalDateTime.now());
-            comentarioRepo.save(comentario);
-        }
-
         Map<String, Object> datosAuditoria = new LinkedHashMap<>();
-        datosAuditoria.put("codigo", actualizado.getCodigo());
-        datosAuditoria.put("areaId", actualizado.getArea().getId());
-        datosAuditoria.put("prioridad", actualizado.getPrioridad().name());
-        datosAuditoria.put("estado anterior", estadoAnterior);
-        datosAuditoria.put("estado Actual", actualizado.getEstado().name());
-        if (actualizado.getSolicitante() != null) {
-            datosAuditoria.put("solicitanteId", actualizado.getSolicitante().getId());
+        if (!Objects.equals(tituloAnterior, actualizado.getTitulo())) {
+            datosAuditoria.put("titulo", actualizado.getTitulo());
         }
+        if (prioriAnterior != actualizado.getPrioridad()) {
+            datosAuditoria.put("prioridad", actualizado.getPrioridad().name());
+        }
+        if (!Objects.equals(solicitanteAnterior, actualizado.getSolicitante())) {
+            datosAuditoria.put("solicitante", actualizado.getSolicitante() != null ? actualizado.getSolicitante().getNombre() : null);
+        }
+        datosAuditoria.put("estado Actual", actualizado.getEstado().name());
         registrarAuditoria(actor, "CAMBIAR_ESTADO_TICKET", "TICKET", String.valueOf(actualizado.getId()), datosAuditoria);
 
         return TicketMapper.crearTicketMapper(actualizado);

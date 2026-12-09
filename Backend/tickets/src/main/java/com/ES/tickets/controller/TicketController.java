@@ -63,7 +63,7 @@ public class TicketController {
     public TicketResponse actualizar(
             @PathVariable Long ticketId,
             @RequestHeader("X-User-Id") Long actorId,
-            @Valid @RequestBody CambiarEstadoTicketRequest req
+            @Valid @RequestBody ActualizarTicketRequest req
     ){
         return service.actualizar(ticketId, actorId, req);
     }
