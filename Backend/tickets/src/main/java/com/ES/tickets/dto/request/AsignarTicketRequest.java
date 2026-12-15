@@ -9,7 +9,7 @@ import java.time.LocalTime;
 
 public record AsignarTicketRequest(
         @NotNull(message = "El miembro a asignar es obligatorio")
-        Long asigandoId,
+        Long asignadoId,
 
         @NotNull(message = "La fecha programada es obligatoria")
         @FutureOrPresent(message = "La fecha programada no puede estar en el pasado")

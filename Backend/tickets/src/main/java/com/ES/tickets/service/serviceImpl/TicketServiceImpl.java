@@ -19,6 +19,7 @@ import org.springframework.core.io.UrlResource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -127,6 +128,7 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     @Transactional
+    @PreAuthorize("@ticketSecurity.esEncargadoDeTicket(#ticketId, authentication)")
     public TicketResponse asignar(Long ticketId, Long actorId, AsignarTicketRequest req) {
         Ticket ticket = validarTicketExistnte(ticketId);
 
@@ -135,12 +137,12 @@ public class TicketServiceImpl implements TicketService {
         }
 
         AreaMiembro encargado = areaMiembroRepo
-                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), req.asigandoId())
+                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), actorId)
                 .filter(m -> m.getRolArea() == RolArea.ENCARGADO)
                 .orElseThrow(() -> new SolicitudInvalidaException("El usuario no es un encargado activo de esta área"));
 
         AreaMiembro delegado = areaMiembroRepo
-                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), req.asigandoId())
+                .findByArea_IdAndUsuario_IdAndActivoTrue(ticket.getArea().getId(), req.asignadoId())
                 .orElseThrow(() -> new SolicitudInvalidaException("El usuario asignado no pertenece o no está activo en el área"));
 
         boolean yaEstabaAsignado = ticket.getAsignadoA() != null;
@@ -277,6 +279,7 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     @Transactional
+    @PreAuthorize("@ticketSecurity.esEncargadoDeTicket(#ticketId, authentication)")
     public TicketResponse reasignar (Long ticketId, Long actorId, ReasignarTicketRequest req) {
         Usuario actor = ObtenerUsuarioActivo(actorId);
         Ticket ticket = validarTicketExistnte(ticketId);

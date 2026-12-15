@@ -17,6 +17,4 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     Page<Ticket> findByAsignadoA_IdAndEstado (Long asignadoA, EstadoTicket estado, Pageable pageable);
     Page<Ticket> findByCreadoPor_Id (Long creadoPor, Pageable pageable);
     Page<Ticket> findBySolicitante_Id (Long solicitante, Pageable pageable);
-
-    List<Ticket> id(Long id);
 }

@@ -4,13 +4,13 @@ package com.ES.tickets.security;
 import com.ES.tickets.exception.CustomAccesDeniedHandler;
 import com.ES.tickets.exception.CustomAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -34,6 +34,9 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final CustomUserDetailService userDetailsService;
 
+    @Value("${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
+    private List<String> allowedOriginPatters;
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -41,10 +44,11 @@ public class SecurityConfig {
             CustomAuthenticationEntryPoint authEntryPoint) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(Customizer.withDefaults())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
@@ -54,12 +58,13 @@ public class SecurityConfig {
 
                         // Lectura de ares/miembros
                         .requestMatchers(HttpMethod.GET, "/api/areas/**", "/api/area-miembros/**").authenticated()
-                        .requestMatchers("/api/arear/**", "/api/area-mimembros/**").hasRole("ADMIN")
+                        .requestMatchers("/api/areas/**", "/api/area-miembros/**").authenticated()
 
                         // Tikcets y notificaciones
-                        .requestMatchers(HttpMethod.PUT, "/api/tickets/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/tickets/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/tickets/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/tickets/**").authenticated()
                         .requestMatchers("/api/tickets/**", "/api/notificaciones/**").authenticated()
+                        .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
                         .accessDeniedHandler(accesDeniedHandler)
@@ -73,7 +78,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000"));
+        config.setAllowedOriginPatterns(allowedOriginPatters);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setExposedHeaders(List.of("Content-Disposition"));

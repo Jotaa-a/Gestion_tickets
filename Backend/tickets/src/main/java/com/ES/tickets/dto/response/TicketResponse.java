@@ -14,7 +14,7 @@ public record TicketResponse(
         AreaResumenResponse area,
         UsuarioResumenResponse creadoPor,
         UsuarioResumenResponse solicitante,
-        UsuarioResumenResponse asigandoA,
+        UsuarioResumenResponse asignadoA,
         UsuarioResumenResponse asignadoPor,
         String titulo,
         String descripcion,

@@ -10,8 +10,6 @@ public class  TicketsApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(TicketsApplication.class, args);
 
-		String nuevoHash = new BCryptPasswordEncoder().encode("User1234*");
-		System.out.println(nuevoHash);
 	}
 
 }
