@@ -9,12 +9,21 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
-
+import { useInactivityLogout } from '../../hooks/useInactivityLogout';
 import NotificationBell from '../../features/notificaciones/NotificationBell';
+
+const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000; 
 
 export default function MainLayout({ children, onOpenCreateModal }) {
   const { user, isAdmin, logout } = useAuth();
   const location = useLocation();
+
+  const handleInactivityLogout = () => {
+    sessionStorage.setItem('session_idle_expired', '1');
+    logout();
+  };
+
+  useInactivityLogout(INACTIVITY_TIMEOUT_MS, handleInactivityLogout);
 
   const navOperacion = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
@@ -134,9 +143,8 @@ export default function MainLayout({ children, onOpenCreateModal }) {
           </span>
 
           <div className="flex items-center gap-10">
-         
             <NotificationBell usuarioId={user?.id} />
-              
+
             {onOpenCreateModal && (
               <button
                 type="button"

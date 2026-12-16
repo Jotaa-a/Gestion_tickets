@@ -25,6 +25,14 @@ export default function LoginPage() {
     }
   };
 
+  const [idleExpired] = useState(() => {
+  const expired = sessionStorage.getItem('session_idle_expired') === '1';
+  if (expired) {
+    sessionStorage.removeItem('session_idle_expired');
+  }
+    return expired;
+  });
+
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8">
@@ -41,6 +49,12 @@ export default function LoginPage() {
         {sessionExpired && (
           <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
             Tu sesión ha expirado. Por favor, inicia sesión nuevamente.
+          </div>
+        )}
+
+        {idleExpired && (
+          <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+            Tu sesión se cerró por inactividad. Vuelve a iniciar sesión para continuar.
           </div>
         )}
 

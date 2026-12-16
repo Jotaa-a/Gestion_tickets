@@ -4,6 +4,7 @@ import { ArrowLeft, Send, Download, Paperclip, Upload } from 'lucide-react';
 import { ticketService, ESTADOS_TICKET } from './ticketService';
 import { areaService } from '../areas/areaService';
 import { useAuth } from '../../auth/AuthContext';
+import TicketQuickActions from './TicketQuickActions';
 
 function leerTexto(valor, fallback = '—') {
   if (valor === null || valor === undefined) return fallback;
@@ -516,6 +517,20 @@ export default function TicketDetailPage() {
             <p className="text-xs text-slate-500">
               Estado actual: <strong className="text-slate-800">{estadoActual}</strong>
             </p>
+
+            <TicketQuickActions
+              ticket={{
+                ...ticket,
+                encargadoId:
+                  ticket?.asignadoA?.id ?? ticket?.encargadoId ?? ticket?.assignedToId,
+              }}
+              user={user}
+              isAdmin={isAdmin}
+              onChangeEstado={(ticketId, nuevoEstado) =>
+                avanzarEstado(nuevoEstado, 'Acción rápida')
+              }
+              loading={cambiandoEstado}
+            />
 
             {!puedeOperarFlujo ? (
               <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-200">
