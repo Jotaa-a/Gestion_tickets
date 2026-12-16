@@ -284,17 +284,17 @@ public class TicketServiceImpl implements TicketService {
         Usuario actor = ObtenerUsuarioActivo(actorId);
         Ticket ticket = validarTicketExistnte(ticketId);
 
-        if (ticket.getEstado() == EstadoTicket.CERRADO) {
-            throw new SolicitudInvalidaException("No se puede reasignar un ticket cerrado");
+        if (ticket.getEstado() == EstadoTicket.CERRADO || ticket.getEstado() == EstadoTicket.CANCELADO) {
+            throw new SolicitudInvalidaException("No se puede reasignar un ticket cerrado o cancelado");
         }
 
         AreaMiembro nuevoEncargadoMiembro = areaMiembroRepo
-                .findByArea_IdAndUsuario_IdAndRolAreaAndActivoTrue(
+                .findByArea_IdAndUsuario_IdAndRolAreaInAndActivoTrue(
                         ticket.getArea().getId(),
                         req.nuevoEncargado(),
-                        RolArea.ENCARGADO
+                        List.of(RolArea.ENCARGADO, RolArea.MIEMBRO)
                 )
-                .orElseThrow(() -> new SolicitudInvalidaException("El usuario no es un encargado activo de esta área"));
+                .orElseThrow(() -> new SolicitudInvalidaException("El usuario no es un encargado o miembro activo de esta área"));
 
         Usuario nuevoEncargado = nuevoEncargadoMiembro.getUsuario();
         if (!nuevoEncargado.isActivo()) {

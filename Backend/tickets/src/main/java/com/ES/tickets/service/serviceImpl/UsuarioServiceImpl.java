@@ -3,13 +3,18 @@ package com.ES.tickets.service.serviceImpl;
 import com.ES.tickets.dto.request.UsuarioActualizarRequest;
 import com.ES.tickets.dto.request.UsuarioCrearRequest;
 import com.ES.tickets.dto.response.UsuarioResumenResponse;
+import com.ES.tickets.entity.AreaMiembro;
 import com.ES.tickets.entity.RegistroAuditoria;
 import com.ES.tickets.entity.Usuario;
+import com.ES.tickets.entity.enums.EstadoTicket;
+import com.ES.tickets.entity.enums.RolArea;
 import com.ES.tickets.exception.ConflictoException;
 import com.ES.tickets.exception.RecursoNoEncontradoException;
 import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.mapper.UsuarioMapper;
+import com.ES.tickets.repository.AreaMiembroRepository;
 import com.ES.tickets.repository.RegistroAuditoriaRepository;
+import com.ES.tickets.repository.TicketRepository;
 import com.ES.tickets.repository.UsuarioRepository;
 import com.ES.tickets.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +34,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final UsuarioRepository usuarioRepo;
     private final RegistroAuditoriaRepository registroRepo;
     private final PasswordEncoder encoder;
+    private final TicketRepository ticketRepo;
+    private final AreaMiembroRepository areaMiembroRepo;
 
     @Override
     @Transactional(readOnly = true)
@@ -123,6 +130,35 @@ public class UsuarioServiceImpl implements UsuarioService {
     public void desactivar(Long id) {
         Usuario usuario = usuarioRepo.findById(id)
                 .orElseThrow(() -> new ConflictoException("Usuario no encontrado"));
+
+        if (!usuario.isActivo()) throw new ConflictoException("El usuario ya se encuentra inactivo");
+
+        boolean tieneTicketsAsignados = ticketRepo.existsByAsignadoA_IdAndEstadoIn(
+                usuario.getId(),
+                List.of(EstadoTicket.ASIGNADO, EstadoTicket.EN_PROGRESO)
+        );
+
+        if (tieneTicketsAsignados) {
+            throw new ConflictoException("El usuario no puede desactivarse si tiene tickets asignados");
+        }
+
+        List<AreaMiembro> membresiasEncargado = areaMiembroRepo.findByUsuario_IdAndActivoTrue(usuario.getId())
+                .stream()
+                .filter(m -> m.getRolArea() == RolArea.ENCARGADO)
+                .toList();
+
+        for (AreaMiembro membresia : membresiasEncargado) {
+            Long areaId = membresia.getArea().getId();
+            long cantidadEncargadosActivos = areaMiembroRepo
+                    .countByArea_IdAndRolAreaAndActivoTrue(areaId, RolArea.ENCARGADO);
+
+            if (cantidadEncargadosActivos <= 1){
+                throw new ConflictoException(
+                        "No se puede desactivar al usaurio porque es el unico encargado del área "
+                        + membresia.getArea().getNombre()
+                );
+            }
+        }
 
         usuario.setActivo(false);
 
