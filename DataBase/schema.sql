@@ -62,6 +62,7 @@ CREATE TABLE ticket (
     duracion_minutos INT UNSIGNED NULL,
     instrucciones TEXT NULL,
     asignado_en DATETIME(3) NULL,
+    iniciado_en DATETIME(3) null,
     resuelto_en DATETIME(3) NULL,
 
     version INT UNSIGNED NOT NULL DEFAULT 0,
