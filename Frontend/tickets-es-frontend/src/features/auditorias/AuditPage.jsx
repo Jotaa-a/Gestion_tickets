@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ClipboardList, Search, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ClipboardList, Search, RefreshCw, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 import { auditoriaService } from './auditoriaService';
+import { descargarAuditoriaExcel } from './reporteService';
+import { useAuth } from '../../auth/AuthContext';
 
 function leerValor(obj, claves, fallback = '—') {
   for (const clave of claves) {
@@ -20,6 +22,8 @@ function leerValor(obj, claves, fallback = '—') {
 }
 
 export default function AuditPage() {
+  const { token } = useAuth();
+
   const [registros, setRegistros] = useState([]);
   const [page, setPage] = useState(0);
   const [size] = useState(20);
@@ -29,6 +33,7 @@ export default function AuditPage() {
   const [accionFiltro, setAccionFiltro] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [loading, setLoading] = useState(true);
+  const [descargandoExcel, setDescargandoExcel] = useState(false);
   const [error, setError] = useState(null);
 
   const cargarAuditoria = async (paginaObjetivo = page) => {
@@ -61,6 +66,18 @@ export default function AuditPage() {
     cargarAuditoria(0);
   };
 
+  const handleDescargarExcel = async () => {
+    setDescargandoExcel(true);
+    setError(null);
+    try {
+      await descargarAuditoriaExcel({ busqueda, accion: accionFiltro }, token);
+    } catch (err) {
+      setError({ message: err.message || 'Error al descargar el Excel.' });
+    } finally {
+      setDescargandoExcel(false);
+    }
+  };
+
   const termino = busqueda.trim().toLowerCase();
   const registrosFiltrados = termino
     ? registros.filter((r) => JSON.stringify(r).toLowerCase().includes(termino))
@@ -79,14 +96,27 @@ export default function AuditPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => cargarAuditoria(page)}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Actualizar
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDescargarExcel}
+            disabled={descargandoExcel || loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-[#0B3B70]" />
+            {descargandoExcel ? 'Generando...' : 'Descargar Excel'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => cargarAuditoria(page)}
+            disabled={loading || descargandoExcel}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-slate-700 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Actualizar
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}
