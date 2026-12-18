@@ -255,6 +255,20 @@ public class TicketServiceImpl implements TicketService {
 
         validarTransicionEstado(estadoAnterior, nuevoEstado);
 
+        if (estadoAnterior == EstadoTicket.ASIGNADO && nuevoEstado == EstadoTicket.EN_PROGRESO){
+            if (ticket.getIniciadoEn() == null){
+                ticket.setIniciadoEn(LocalDateTime.now());
+            }
+        }
+
+        if (nuevoEstado == EstadoTicket.RESUELTO || nuevoEstado == EstadoTicket.CERRADO) {
+            if (ticket.getResueltoEn() == null) {
+                ticket.setResueltoEn(LocalDateTime.now());
+            }
+        } else if (nuevoEstado == EstadoTicket.EN_PROGRESO || nuevoEstado == EstadoTicket.ASIGNADO) {
+            ticket.setResueltoEn(null);
+        }
+
         ticket.setEstado(nuevoEstado);
         Ticket actualizado = ticketRepo.save(ticket);
 

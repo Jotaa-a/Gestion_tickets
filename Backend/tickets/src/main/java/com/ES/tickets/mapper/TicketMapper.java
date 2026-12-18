@@ -33,7 +33,7 @@ public final class TicketMapper {
             toUsuarioResumen(t.getSolicitante()), toUsuarioResumen(t.getAsignadoA()),
             toUsuarioResumen(t.getAsignadoPor()), t.getTitulo(), t.getDescripcion(),
             t.getPrioridad(), t.getEstado(), t.getFechaProgramada(), t.getHoraProgramada(),
-            t.getDuracionMinutos(), t.getInstrucciones(), t.getAsignadoEn(), t.getResueltoEn(),
+            t.getDuracionMinutos(), t.getInstrucciones(), t.getAsignadoEn(), t.getIniciadoEn(), t.getResueltoEn(),
             t.getCreatedAt(), t.getUpdatedAt(), comentariosDto
         );
     }

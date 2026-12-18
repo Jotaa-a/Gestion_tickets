@@ -64,6 +64,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/tickets/**").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/tickets/**").authenticated()
                         .requestMatchers("/api/tickets/**", "/api/notificaciones/**").authenticated()
+
+                        // Reporte
+                        .requestMatchers("/api/reports/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

@@ -88,6 +88,9 @@ public class Ticket {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "iniciado_en", nullable = false)
+    private LocalDateTime iniciadoEn;
+
     @PrePersist
     protected void onCreate(){
         LocalDateTime now = LocalDateTime.now();

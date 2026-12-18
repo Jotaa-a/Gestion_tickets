@@ -25,6 +25,7 @@ public record TicketResponse(
         Integer duracionMinutos,
         String instrucciones,
         LocalDateTime asignadoEn,
+        LocalDateTime iniciadoEn,
         LocalDateTime resueltoEn,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,

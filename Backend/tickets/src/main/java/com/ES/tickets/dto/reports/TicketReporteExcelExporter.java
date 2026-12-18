@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 
 @Component
-public class TicketReporteExelExporter {
+public class TicketReporteExcelExporter {
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
