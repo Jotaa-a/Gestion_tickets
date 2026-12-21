@@ -21,6 +21,29 @@ function leerValor(obj, claves, fallback = '—') {
   return fallback;
 }
 
+function formatearFechaAuditoria(reg) {
+  const raw = reg?.createdAt ?? reg?.created_at ?? reg?.fechaCreacion ?? reg?.fecha;
+  if  (!raw) return '-';
+  const fecha = new Date(raw);
+  if  (Number.isNaN(fecha.getTime())) return String(raw);
+  return fecha.toLocaleString('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
+function formatearDetalleAuditoria(reg) {
+  const raw = reg?.detalles ?? reg?.detalle ?? reg?.descripcion ?? reg?.mensaje;
+  if (!raw) return '—';
+  if (typeof raw === 'string') return raw.trim() || '—';
+  if (typeof raw === 'object') {
+    const entries = Object.entries(raw).filter(([, v]) => v !== null && v !== undefined && v !== '');
+    if (entries.length === 0) return '—';
+    return entries.map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
+  }
+  return String(raw);
+}
+
 export default function AuditPage() {
   const { token } = useAuth();
 
@@ -195,7 +218,7 @@ export default function AuditPage() {
                 {registrosFiltrados.map((reg, idx) => (
                   <tr key={reg.id ?? idx} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                      {leerValor(reg, ['fechaCreacion', 'fecha', 'timestamp', 'creadoEn'])}
+                      {formatearFechaAuditoria(reg)}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B3B70]/10 text-[#0B3B70]">
@@ -209,7 +232,7 @@ export default function AuditPage() {
                       {leerValor(reg, ['entidad', 'recurso', 'ticketCodigo', 'ticketId', 'entidadId'])}
                     </td>
                     <td className="py-3 px-4 text-slate-700 max-w-md">
-                      {leerValor(reg, ['detalle', 'descripcion', 'mensaje', 'observacion'])}
+                      {formatearDetalleAuditoria(reg)}
                     </td>
                   </tr>
                 ))}
