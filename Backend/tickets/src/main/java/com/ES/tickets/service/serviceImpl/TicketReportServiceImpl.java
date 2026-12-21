@@ -27,7 +27,6 @@ public class TicketReportServiceImpl implements TicketReporteService {
     private final TicketReporteRepository reporteRepo;
 
     @Override
-    @Transactional
     public TicketReporteResponse generarInforme (
             PeriodoInforme period, LocalDateTime from,
             LocalDateTime to, Long areaId,

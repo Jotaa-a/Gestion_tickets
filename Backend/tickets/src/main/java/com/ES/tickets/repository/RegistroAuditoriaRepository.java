@@ -14,17 +14,28 @@ import java.time.LocalDateTime;
 
 @Repository
 public interface RegistroAuditoriaRepository extends JpaRepository<RegistroAuditoria, Long> {
-    @Query("""
-        select r from RegistroAuditoria r
-        left join r.usuario
-        where (:entidad is null or upper(r.entidad) = upper(:entidad))
-            and (:entidad is null or r.entidadId = :entidadId)
-            and (:usuarioId is null or r.usuario.id = :usuarioId)
-            and (:accion is null or upper(r.accion) = upper(:accion))
-            and (:desde is null or r.createdAt >= :desde)
-            and (:hasta is null or r.createdAt <= :hasta)
-        order by r.createdAt desc
-""")
+    @Query(
+        value = """
+            select r from RegistroAuditoria r
+            left join FETCH r.usuario
+            where (:entidad is null or upper(r.entidad) = upper(:entidad))
+                and (:entidadId is null or r.entidadId = :entidadId)
+                and (:usuarioId is null or r.usuario.id = :usuarioId)
+                and (:accion is null or upper(r.accion) = upper(:accion))
+                and (:desde is null or r.createdAt >= :desde)
+                and (:hasta is null or r.createdAt <= :hasta)
+            order by r.createdAt desc
+        """,
+        countQuery = """
+            select count(r) from RegistroAuditoria r 
+            where (:entidad is null or upper(r.entidad) = upper(:entidad))
+                    and (:entidadId is null or r.entidad = :entidadId)
+                    and (:usuarioId is null or r.usuario.id = :usuarioId)
+                    and (:accion is null or upper(r.accion) = upper(:accion))
+                    and (:desde is null or r.createdAt >= :desde)
+                    and (:hasta is null or r.createdAt <= :hasta) 
+        """
+    )
     Page<RegistroAuditoria> buscarConFiltros(
             @Param("entidad") String entidad,
             @Param("entidadId") String entidadId,

@@ -47,7 +47,7 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional(readOnly = true)
     public List<TicketResponse> listar() {
-        return ticketRepo.findAll()
+        return ticketRepo.findAllConRelaciones()
                 .stream()
                 .map(TicketMapper::crearTicketMapper)
                 .toList();
@@ -56,7 +56,7 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional(readOnly = true)
     public TicketResponse obtener(Long id) {
-        Ticket ticket = validarTicketExistnte(id);
+        Ticket ticket = ticketRepo.findDetalleById(id);
         return TicketMapper.crearTicketMapper(ticket);
     }
 
