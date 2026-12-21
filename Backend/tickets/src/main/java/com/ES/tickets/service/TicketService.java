@@ -5,13 +5,15 @@ import com.ES.tickets.dto.response.AdjuntoResponse;
 import com.ES.tickets.dto.response.ComentarioResponse;
 import com.ES.tickets.dto.response.TicketResponse;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
 public interface TicketService {
-    List<TicketResponse> listar();
+    Page<TicketResponse> listar(Pageable pageable);
     TicketResponse obtener(Long id);
     TicketResponse crear(Long creadorId, CrearTicketRequest req, MultipartFile archivo);
     TicketResponse asignar(Long ticketId, Long actorId, AsignarTicketRequest req);

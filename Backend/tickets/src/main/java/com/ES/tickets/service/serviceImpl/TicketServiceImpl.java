@@ -14,6 +14,8 @@ import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.mapper.TicketMapper;
 import com.ES.tickets.repository.*;
 import com.ES.tickets.service.TicketService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import lombok.RequiredArgsConstructor;
@@ -46,11 +48,9 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TicketResponse> listar() {
-        return ticketRepo.findAllConRelaciones()
-                .stream()
-                .map(TicketMapper::crearTicketMapper)
-                .toList();
+    public Page<TicketResponse> listar(Pageable pageable) {
+        return ticketRepo.findAllConRelaciones(pageable)
+                .map(TicketMapper::crearTicketMapper);
     }
 
     @Override

@@ -11,8 +11,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
@@ -28,8 +26,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             "asignadoA",
             "asignadoPor"
     })
-    @Query("SELECT t FROM Ticket t ORDER BY t.createdAt DESC")
-    List<Ticket> findAllConRelaciones();
+    @Query("SELECT t FROM Ticket t")
+    Page<Ticket> findAllConRelaciones(Pageable pageable);
 
     @EntityGraph(attributePaths = {
             "area",

@@ -27,13 +27,13 @@ public interface RegistroAuditoriaRepository extends JpaRepository<RegistroAudit
             order by r.createdAt desc
         """,
         countQuery = """
-            select count(r) from RegistroAuditoria r 
+            select count(r) from RegistroAuditoria r
             where (:entidad is null or upper(r.entidad) = upper(:entidad))
-                    and (:entidadId is null or r.entidad = :entidadId)
+                    and (:entidadId is null or r.entidadId = :entidadId)
                     and (:usuarioId is null or r.usuario.id = :usuarioId)
                     and (:accion is null or upper(r.accion) = upper(:accion))
                     and (:desde is null or r.createdAt >= :desde)
-                    and (:hasta is null or r.createdAt <= :hasta) 
+                    and (:hasta is null or r.createdAt <= :hasta)
         """
     )
     Page<RegistroAuditoria> buscarConFiltros(

@@ -8,6 +8,7 @@ import com.ES.tickets.exception.SolicitudInvalidaException;
 import com.ES.tickets.security.UsuarioPrincipal;
 import com.ES.tickets.service.TicketService;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import tools.jackson.core.JacksonException;
@@ -16,6 +17,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 @RestController
 @RequestMapping("/api/tickets")
 @RequiredArgsConstructor
@@ -33,8 +36,8 @@ public class TicketController {
     private final Validator validator;
 
     @GetMapping
-    public List<TicketResponse> listar(){
-        return service.listar();
+    public ResponseEntity<Page<TicketResponse>> listar(Pageable pageable){
+        return ResponseEntity.ok(service.listar(pageable));
     }
 
     @GetMapping("/{id}")
