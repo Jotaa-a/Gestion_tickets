@@ -23,6 +23,7 @@ public class NotificacionServiceImpl implements NotificacionService {
 
     private final NotificacionRepository notificacionRepo;
     private final UsuarioRepository usuarioRepo;
+    private final NotificacionMapper notificacionMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -39,7 +40,7 @@ public class NotificacionServiceImpl implements NotificacionService {
 
         return pagina.getContent()
                 .stream()
-                .map(NotificacionMapper::notificacionMapper)
+                .map(notificacionMapper::toResponse)
                 .toList();
     }
 
@@ -63,7 +64,7 @@ public class NotificacionServiceImpl implements NotificacionService {
             notificacion = notificacionRepo.save(notificacion);
         }
 
-        return NotificacionMapper.notificacionMapper(notificacion);
+        return notificacionMapper.toResponse(notificacion);
     }
 
     @Override

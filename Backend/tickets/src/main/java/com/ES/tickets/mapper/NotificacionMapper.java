@@ -2,30 +2,14 @@ package com.ES.tickets.mapper;
 
 import com.ES.tickets.dto.response.NotificacionResponse;
 import com.ES.tickets.entity.Notificacion;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-public final class NotificacionMapper {
+@Mapper(componentModel = "spring")
+public interface NotificacionMapper {
 
-    private NotificacionMapper() {
-    }
-
-    public static NotificacionResponse notificacionMapper(Notificacion n) {
-        if (n == null) {
-            return null;
-        }
-
-        Long usuarioId = n.getUsuario() != null ? n.getUsuario().getId() : null;
-        Long ticketId = n.getTicket() != null ? n.getTicket().getId() : null;
-        String ticketCodigo = n.getTicket() != null ? n.getTicket().getCodigo() : null;
-
-        return new NotificacionResponse(
-                n.getId(),
-                usuarioId,
-                ticketId,
-                ticketCodigo,
-                n.getTipo(),
-                n.getMensaje(),
-                n.isLeida(),
-                n.getCreatedAt()
-        );
-    }
+    @Mapping(source = "usuario.id", target = "usuarioId")
+    @Mapping(source = "ticket.id", target = "ticketId")
+    @Mapping(source = "ticket.codigo", target = "ticketCodigo")
+    NotificacionResponse toResponse(Notificacion notificacion);
 }

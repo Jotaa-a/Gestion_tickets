@@ -33,13 +33,14 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
     private final RegistroAuditoriaRepository registroRepo;
     private final AreaRepository areaRepo;
     private final UsuarioRepository usuarioRepo;
+    private final AreaMiembroMapper areaMiembroMapper;
 
     @Override
     @Transactional(readOnly = true)
     public List<AreaMiembroResponse> listar() {
         return areaMRepo.findAll()
                 .stream()
-                .map(AreaMiembroMapper::areaMiembroMapper)
+                .map(areaMiembroMapper::toResponse)
                 .toList();
     }
 
@@ -49,7 +50,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
         AreaMiembro areaMiembro = areaMRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Area mmiembro no encontrada"));
 
-        return AreaMiembroMapper.areaMiembroMapper(areaMiembro);
+        return areaMiembroMapper.toResponse(areaMiembro);
     }
 
     @Override
@@ -91,7 +92,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
 
         registrarDatos(null, "CREAR_AREA_MIEMBRO", "AREA_MIEMBRO", String.valueOf(guardado.getId()), datosAuditoria);
 
-        return AreaMiembroMapper.areaMiembroMapper(guardado);
+        return areaMiembroMapper.toResponse(guardado);
     }
 
     @Override
@@ -139,7 +140,7 @@ public class AreaMiembroServiceImpl implements AreaMiembroService {
 
         registrarDatos(null, "ACTUALIZAR_AREA_MIEMBRO", "AREA_MIEMBRO", String.valueOf(actualizada.getId()), datosAuditoria);
 
-        return AreaMiembroMapper.areaMiembroMapper(actualizada);
+        return areaMiembroMapper.toResponse(actualizada);
     }
 
     @Override

@@ -45,19 +45,20 @@ public class TicketServiceImpl implements TicketService {
     private final NotificacionRepository notificacionRepo;
     private final TicketComentarioRepository comentarioRepo;
     private final TicketAdjuntoRepository adjuntoRepo;
+    private final TicketMapper ticketMapper;
 
     @Override
     @Transactional(readOnly = true)
     public Page<TicketResponse> listar(Pageable pageable) {
         return ticketRepo.findAllConRelaciones(pageable)
-                .map(TicketMapper::crearTicketMapper);
+                .map(ticketMapper::toResponse);
     }
 
     @Override
     @Transactional(readOnly = true)
     public TicketResponse obtener(Long id) {
         Ticket ticket = ticketRepo.findDetalleById(id);
-        return TicketMapper.crearTicketMapper(ticket);
+        return ticketMapper.toResponse(ticket);
     }
 
     @Override
@@ -123,7 +124,7 @@ public class TicketServiceImpl implements TicketService {
         }
         registrarAuditoria(creador, "CREAR_TICKET", "TICKET", String.valueOf(guardado.getId()), datosAuditoria);
 
-        return TicketMapper.crearTicketMapper(guardado);
+        return ticketMapper.toResponse(guardado);
     }
 
     @Override
@@ -174,7 +175,7 @@ public class TicketServiceImpl implements TicketService {
         datosAuditoria.put("duracionMinutos", req.duracionMinutos());
         datosAuditoria.put("estado", actualizado.getEstado().name());
         registrarAuditoria(encargado.getUsuario(), "ASIGNAR_TICKET", "TICKET", String.valueOf(actualizado.getId()), datosAuditoria);
-        return TicketMapper.crearTicketMapper(actualizado);
+        return ticketMapper.toResponse(actualizado);
     }
 
     @Override
@@ -236,7 +237,7 @@ public class TicketServiceImpl implements TicketService {
         datosAuditoria.put("estado Actual", actualizado.getEstado().name());
         registrarAuditoria(actor, "CAMBIAR_ESTADO_TICKET", "TICKET", String.valueOf(actualizado.getId()), datosAuditoria);
 
-        return TicketMapper.crearTicketMapper(actualizado);
+        return ticketMapper.toResponse(actualizado);
     }
 
     @Override
@@ -287,7 +288,7 @@ public class TicketServiceImpl implements TicketService {
         }
         registrarAuditoria(actor, "CAMBIAR_ESTADO_TICKET", "TICKET", String.valueOf(actualizado.getId()), datosAuditoria);
 
-        return TicketMapper.crearTicketMapper(actualizado);
+        return ticketMapper.toResponse(actualizado);
 
     }
 
@@ -341,7 +342,7 @@ public class TicketServiceImpl implements TicketService {
         }
         registrarAuditoria(actor, "REASIGNAR_TICKET", "TICKET", String.valueOf(actualizado.getId()), auditoria);
 
-        return TicketMapper.crearTicketMapper(actualizado);
+        return ticketMapper.toResponse(actualizado);
     }
 
     @Override

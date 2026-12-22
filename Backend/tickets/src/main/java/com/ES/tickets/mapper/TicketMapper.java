@@ -7,60 +7,49 @@ import com.ES.tickets.dto.response.UsuarioResumenResponse;
 import com.ES.tickets.entity.Area;
 import com.ES.tickets.entity.Ticket;
 import com.ES.tickets.entity.Usuario;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.util.List;
 
+@Mapper(componentModel = "spring", uses = {AreaMapper.class, UsuarioMapper.class})
+public interface TicketMapper {
 
-public final class TicketMapper {
+    @Mapping(target = "adjuntos", ignore = true)
+    TicketResponse toResponse(Ticket ticket);
 
-    private TicketMapper () {
-    }
-
-    public static TicketResponse crearTicketMapper(Ticket t){
-        return crearTicketMapper(t, List.of());
-    }
-
-    public static TicketResponse crearTicketMapper(Ticket t, List<ComentarioResponse> comentarios){
-        if (t == null) {
+    default TicketResponse toResponse(Ticket ticket, List<ComentarioResponse> adjuntos){
+        if (ticket == null) {
             return null;
         }
 
-        List<ComentarioResponse> comentariosDto = comentarios == null
+        TicketResponse base = toResponse(ticket);
+
+        List<ComentarioResponse> adjuntosDto = adjuntos == null
                 ? List.of()
-                : comentarios;
-        return new TicketResponse(t.getId(),
-            t.getCodigo(), toAreaResumen(t.getArea()), toUsuarioResumen(t.getCreadoPor()),
-            toUsuarioResumen(t.getSolicitante()), toUsuarioResumen(t.getAsignadoA()),
-            toUsuarioResumen(t.getAsignadoPor()), t.getTitulo(), t.getDescripcion(),
-            t.getPrioridad(), t.getEstado(), t.getFechaProgramada(), t.getHoraProgramada(),
-            t.getDuracionMinutos(), t.getInstrucciones(), t.getAsignadoEn(), t.getIniciadoEn(), t.getResueltoEn(),
-            t.getCreatedAt(), t.getUpdatedAt(), comentariosDto
+                : adjuntos;
+        return new TicketResponse(
+                base.id(),
+                base.codigo(),
+                base.area(),
+                base.creadoPor(),
+                base.solicitante(),
+                base.asignadoA(),
+                base.asignadoPor(),
+                base.titulo(),
+                base.descripcion(),
+                base.prioridad(),
+                base.estado(),
+                base.fechaProgramada(),
+                base.horaProgramada(),
+                base.duracionMinutos(),
+                base.instrucciones(),
+                base.asignadoEn(),
+                base.iniciadoEn(),
+                base.resueltoEn(),
+                base.createdAt(),
+                base.updatedAt(),
+                adjuntosDto
         );
     }
-
-
-
-    public static AreaResumenResponse toAreaResumen(Area area) {
-        if (area == null) return null;
-
-        return new AreaResumenResponse(
-                area.getId(),
-                area.getNombre(),
-                area.getCodigo(),
-                area.isActiva()
-        );
-    }
-
-    public static UsuarioResumenResponse toUsuarioResumen(Usuario usuario) {
-        if (usuario == null) return null;
-
-        return new UsuarioResumenResponse(
-                usuario.getId(),
-                usuario.getNombre(),
-                usuario.getEmail(),
-                usuario.isActivo()
-        );
-    }
-
-
 }
