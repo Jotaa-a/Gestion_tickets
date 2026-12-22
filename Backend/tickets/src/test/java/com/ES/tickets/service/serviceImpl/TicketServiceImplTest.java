@@ -7,8 +7,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -625,6 +627,46 @@ class TicketServiceImplTest {
             assertThat(response).isNotNull();
             // Verifica que existsByCodigo se llamó al menos 2 veces
             verify(ticketRepo, atLeast(2)).existsByCodigo(anyString());
+        }
+
+        @Test
+        @DisplayName("Debe lanzar excepción si código generado ya existe (validación explícita)")
+        void debeRechazarCodigoDuplicadoValidacionExplicita() {
+            // Given
+            when(usuarioRepo.findById(creador.getId())).thenReturn(Optional.of(creador));
+            when(areaRepo.findById(area.getId())).thenReturn(Optional.of(area));
+
+            // Simular que el primer código generado ya existe, pero el segundo no
+            // Esto requiere que generemos un código conocido para el test
+            // Usamos un spy para controlar la generación de código
+            TicketServiceImpl spyService = spy(ticketService);
+            String codigoExistente = "TKT-TEST123";
+
+            // Mock existsByCodigo usando thenAnswer para manejar ambos casos
+            when(ticketRepo.existsByCodigo(anyString())).thenAnswer(inv -> {
+                String codigo = inv.getArgument(0);
+                return codigoExistente.equals(codigo);
+            });
+
+            // Hacer que generarCodigoUnico devuelva el código que sabemos que existe
+            doReturn(codigoExistente).when(spyService).generarCodigoUnico();
+
+            when(notificacionRepo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            CrearTicketRequest request = new CrearTicketRequest(
+                    area.getId(),
+                    null,
+                    "Título",
+                    "Descripción",
+                    PrioridadTicket.MEDIA
+            );
+
+            // When & Then
+            assertThatThrownBy(() -> spyService.crear(creador.getId(), request, null))
+                    .isInstanceOf(SolicitudInvalidaException.class)
+                    .hasMessageContaining("El código de ticket generado ya existe");
+            // Verifica que no se intentó guardar
+            verify(ticketRepo, never()).save(any());
         }
 
         @Test

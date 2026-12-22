@@ -87,6 +87,11 @@ public class TicketServiceImpl implements TicketService {
         ticket.setPrioridad(req.prioridad());
         ticket.setEstado(EstadoTicket.PENDIENTE);
 
+        // Validación explícita de código único antes de insertar (defensa en profundidad)
+        if (ticketRepo.existsByCodigo(ticket.getCodigo())) {
+            throw new SolicitudInvalidaException("El código de ticket generado ya existe. Intente nuevamente.");
+        }
+
         Ticket guardado = ticketRepo.save(ticket);
 
         if (archivo != null && !archivo.isEmpty()){
@@ -474,7 +479,7 @@ public class TicketServiceImpl implements TicketService {
         registroRepo.save(registro);
     }
 
-    private String generarCodigoUnico() {
+    protected String generarCodigoUnico() {
         String codigo;
         do {
             codigo = "TKT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();

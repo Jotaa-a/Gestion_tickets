@@ -1,5 +1,6 @@
 package com.ES.tickets.exception;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -33,7 +34,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail integridad(DataIntegrityViolationException ex){
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "La generación viola una restriccion de datos (registro duplicado o con dependencia");
+                "La generación viola una restricción de datos (registro duplicado o con dependencia)");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -59,6 +60,30 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.UNAUTHORIZED,
                 "Usuario o contraseña incorrectos, o sesión inválida"
+        );
+    }
+
+    @ExceptionHandler(ExpiredJwtException.class)
+    public ProblemDetail tokenExpirado(ExpiredJwtException ex){
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                "Tu sesión ha expirado. Por favor, inicia sesión nuevamente."
+        );
+    }
+
+    @ExceptionHandler(io.jsonwebtoken.JwtException.class)
+    public ProblemDetail tokenInvalido(io.jsonwebtoken.JwtException ex){
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                "Token inválido o corrupto"
+        );
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail manejoGenerico(Exception ex){
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error interno del servidor"
         );
     }
 }

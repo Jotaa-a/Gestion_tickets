@@ -28,6 +28,7 @@ public interface RegistroAuditoriaRepository extends JpaRepository<RegistroAudit
         """,
         countQuery = """
             select count(r) from RegistroAuditoria r
+            left join r.usuario
             where (:entidad is null or upper(r.entidad) = upper(:entidad))
                     and (:entidadId is null or r.entidadId = :entidadId)
                     and (:usuarioId is null or r.usuario.id = :usuarioId)
