@@ -9,6 +9,7 @@ import com.ES.tickets.mapper.ItemsMapper;
 import com.ES.tickets.repository.TicketReporteRepository;
 import com.ES.tickets.service.TicketReporteService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,7 @@ public class TicketReportServiceImpl implements TicketReporteService {
     private final TicketReporteRepository reporteRepo;
 
     @Override
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public TicketReporteResponse generarInforme (
             PeriodoInforme period, LocalDateTime from,
             LocalDateTime to, Long areaId,

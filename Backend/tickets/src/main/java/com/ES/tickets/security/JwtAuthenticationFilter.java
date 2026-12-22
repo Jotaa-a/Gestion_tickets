@@ -1,5 +1,9 @@
 package com.ES.tickets.security;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.UnsupportedJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,16 +51,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             final String token = authHeader.substring(7).trim();
-            String email;
+
+            // Extraer userId del token (más seguro que email)
+            Long userId;
             try {
-                email = jwtService.extraerEmail(token);
-            } catch (Exception e) {
+                // Validar estructura y firma del token, y extraer claims obligatorios
+                jwtService.validarToken(token);
+                userId = jwtService.extraerUserId(token);
+            } catch (ExpiredJwtException e) {
+                resolver.resolveException(request, response, null, e);
+                return;
+            } catch (MalformedJwtException | UnsupportedJwtException e) {
+                // Token mal formado - continuar sin autenticación
                 filterChain.doFilter(request, response);
+                return;
+            } catch (JwtException e) {
+                // Cualquier otro error de JWT (firma inválida, etc.)
+                resolver.resolveException(request, response, null, e);
                 return;
             }
 
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailService.loadUserByUsername(email);
+            if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = userDetailService.loadUserById(userId);
+                // Validación completa del token contra el userDetails
                 if (jwtService.esTokenValido(token, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(

@@ -9,6 +9,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.MalformedJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,7 +23,7 @@ import java.io.IOException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -100,8 +102,9 @@ class JwtAuthenticationFilterTest {
         @DisplayName("Debe autenticar usuario cuando token es válido")
         void debeAutenticarUsuarioCuandoTokenEsValido() throws ServletException, IOException {
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenReturn("test@example.com");
-            when(userDetailService.loadUserByUsername("test@example.com")).thenReturn(userDetails);
+            // El nuevo flujo: validarToken -> extraerUserId -> loadUserById -> esTokenValido
+            when(jwtService.extraerUserId(validToken)).thenReturn(1L);
+            when(userDetailService.loadUserById(1L)).thenReturn(userDetails);
             when(jwtService.esTokenValido(validToken, userDetails)).thenReturn(true);
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
@@ -120,12 +123,12 @@ class JwtAuthenticationFilterTest {
             SecurityContextHolder.getContext().setAuthentication(existingAuth);
 
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenReturn("test@example.com");
+            when(jwtService.extraerUserId(validToken)).thenReturn(1L);
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
             verify(filterChain).doFilter(request, response);
-            verify(userDetailService, never()).loadUserByUsername(anyString());
+            verify(userDetailService, never()).loadUserById(anyLong());
             // Should keep existing authentication
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(existingAuth);
         }
@@ -136,23 +139,37 @@ class JwtAuthenticationFilterTest {
     class TokenInvalidoTests {
 
         @Test
-        @DisplayName("Debe continuar filtro cuando extraerEmail lanza excepción")
-        void debeContinuarFiltroCuandoExtraerEmailLanzaExcepcion() throws ServletException, IOException {
+        @DisplayName("Debe continuar filtro cuando validarToken lanza MalformedJwtException")
+        void debeContinuarFiltroCuandoValidarTokenLanzaMalformed() throws ServletException, IOException {
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenThrow(new RuntimeException("Invalid token"));
+            when(jwtService.validarToken(validToken)).thenThrow(new MalformedJwtException("Invalid token"));
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
             verify(filterChain).doFilter(request, response);
-            verify(userDetailService, never()).loadUserByUsername(anyString());
+            verify(userDetailService, never()).loadUserById(anyLong());
         }
 
         @Test
-        @DisplayName("No debe autenticar si token no es válido")
+        @DisplayName("Debe delegar al resolver cuando validarToken lanza ExpiredJwtException")
+        void debeDelegarResolverCuandoValidarTokenLanzaExpirado() throws ServletException, IOException {
+            when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
+            ExpiredJwtException expiredEx = new ExpiredJwtException(null, null, "Token expired");
+            when(jwtService.validarToken(validToken)).thenThrow(expiredEx);
+
+            jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+
+            verify(resolver).resolveException(eq(request), eq(response), eq(null), eq(expiredEx));
+            verify(userDetailService, never()).loadUserById(anyLong());
+        }
+
+        @Test
+        @DisplayName("No debe autenticar si token no es válido (esTokenValido retorna false)")
         void noDebeAutenticarSiTokenNoEsValido() throws ServletException, IOException {
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenReturn("test@example.com");
-            when(userDetailService.loadUserByUsername("test@example.com")).thenReturn(userDetails);
+            when(jwtService.validarToken(validToken)).thenReturn(null); // claims dummy
+            when(jwtService.extraerUserId(validToken)).thenReturn(1L);
+            when(userDetailService.loadUserById(1L)).thenReturn(userDetails);
             when(jwtService.esTokenValido(validToken, userDetails)).thenReturn(false);
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
@@ -162,11 +179,12 @@ class JwtAuthenticationFilterTest {
         }
 
         @Test
-        @DisplayName("No debe autenticar si usuario no encontrado")
+        @DisplayName("Debe delegar al resolver si usuario no encontrado (loadUserById lanza excepción)")
         void noDebeAutenticarSiUsuarioNoEncontrado() throws ServletException, IOException {
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenReturn("nonexistent@example.com");
-            when(userDetailService.loadUserByUsername("nonexistent@example.com"))
+            when(jwtService.validarToken(validToken)).thenReturn(null);
+            when(jwtService.extraerUserId(validToken)).thenReturn(999L);
+            when(userDetailService.loadUserById(999L))
                     .thenThrow(new org.springframework.security.core.userdetails.UsernameNotFoundException("User not found"));
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
@@ -182,12 +200,13 @@ class JwtAuthenticationFilterTest {
     class ManejoExcepcionesTests {
 
         @Test
-        @DisplayName("Debe delegar excepción al resolver cuando loadUserByUsername lanza excepción")
+        @DisplayName("Debe delegar excepción al resolver cuando loadUserById lanza excepción")
         void debeDelegarExcepcionAlResolverCuandoLoadUserLanzaExcepcion() throws ServletException, IOException {
             RuntimeException testException = new RuntimeException("Test exception");
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenReturn("test@example.com");
-            when(userDetailService.loadUserByUsername("test@example.com")).thenThrow(testException);
+            when(jwtService.validarToken(validToken)).thenReturn(null);
+            when(jwtService.extraerUserId(validToken)).thenReturn(1L);
+            when(userDetailService.loadUserById(1L)).thenThrow(testException);
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
@@ -199,8 +218,9 @@ class JwtAuthenticationFilterTest {
         void debeDelegarExcepcionAlResolverCuandoEsTokenValidoLanzaExcepcion() throws ServletException, IOException {
             RuntimeException testException = new RuntimeException("Test exception");
             when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
-            when(jwtService.extraerEmail(validToken)).thenReturn("test@example.com");
-            when(userDetailService.loadUserByUsername("test@example.com")).thenReturn(userDetails);
+            when(jwtService.validarToken(validToken)).thenReturn(null);
+            when(jwtService.extraerUserId(validToken)).thenReturn(1L);
+            when(userDetailService.loadUserById(1L)).thenReturn(userDetails);
             when(jwtService.esTokenValido(validToken, userDetails)).thenThrow(testException);
 
             jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);

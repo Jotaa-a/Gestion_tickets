@@ -18,6 +18,7 @@ import com.ES.tickets.repository.TicketRepository;
 import com.ES.tickets.repository.UsuarioRepository;
 import com.ES.tickets.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,6 +40,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public List<UsuarioResumenResponse> listar() {
         return usuarioRepo.findAll()
                 .stream()
@@ -48,6 +50,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public UsuarioResumenResponse obtener(Long id) {
         Usuario usuario = usuarioRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
@@ -56,6 +59,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public UsuarioResumenResponse crear(UsuarioCrearRequest req) {
         if (req == null) {
             throw new SolicitudInvalidaException("No se pudo procesar la solicitud");
@@ -88,6 +92,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public UsuarioResumenResponse actualizar(Long id, UsuarioActualizarRequest req) {
         if (req == null) {
             throw new SolicitudInvalidaException("No se pudo procesar la solicitud");
@@ -127,6 +132,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public void desactivar(Long id) {
         Usuario usuario = usuarioRepo.findById(id)
                 .orElseThrow(() -> new ConflictoException("Usuario no encontrado"));
@@ -175,6 +181,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
+    @PreAuthorize("@adminSecurity.isAdmin(authentication)")
     public void activar(Long id){
         Usuario usuario = usuarioRepo.findById(id)
                 .orElseThrow(() -> new ConflictoException("Usuario no encontrado"));
